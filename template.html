@@ -344,7 +344,7 @@ function gallery(){
 
  })
 }
-// Idle → image → another story from the day → a story on its topic.
+// Idle → image → a related story → another story from its day.
 const board=el('board'),orbit=el('orbit'),centre=el('focus')
 let rootStory=null,branchStory=null,tipStory=null,restTimer
 let pointerX,pointerY,scanning=true
@@ -354,7 +354,7 @@ function forgetCursor(){
  pointerX=pointerY=undefined
 }
 function goBack(){
- if(!tipStory)return showDay()
+ if(!tipStory)return showRelated()
  const parent=orbit.querySelector('[data-depth="1"][data-story="'+branchStory.n+'"]')
  enterSide(parent,branchStory,parent.slotPos,1)
 }
@@ -449,13 +449,14 @@ function positions(origin,count,excluded=[]){
  return used
 }
 function forDay(s){
- const list=stories.filter(t=>t!==s&&t.doc.date===s.doc.date)
+ const shown=new Set([rootStory,...Array.from(orbit.querySelectorAll('[data-depth="1"]'),b=>stories[b.dataset.story])])
+ const list=stories.filter(t=>!shown.has(t)&&t.doc.date===s.doc.date)
  const same=list.filter(t=>t.doc.area===s.doc.area)
  const other=list.filter(t=>t.doc.area!==s.doc.area)
  const out=[]
- while(out.length<4&&(same.length||other.length)){
+ while(out.length<3&&(same.length||other.length)){
   if(same.length)out.push(same.shift())
-  if(other.length&&out.length<4)out.push(other.shift())
+  if(other.length&&out.length<3)out.push(other.shift())
  }
  return out
 }
@@ -471,9 +472,7 @@ function forTopic(s){
   if(dates.has(t.doc.date))rest.push(t)
   else{first.push(t);dates.add(t.doc.date)}
  }
- const already=new Set(forDay(rootStory))
- const distinct=[...first,...rest].filter(t=>!already.has(t))
- return {topic:tag||s.kicker||field(s.doc),list:(distinct.length?distinct:[...first,...rest]).slice(0,3)}
+ return [...first,...rest].slice(0,4)
 }
 function pin(btn){
  for(const item of orbit.children){
@@ -483,16 +482,16 @@ function pin(btn){
   item.tabIndex=0
  }
 }
-// Keep the original day buttons mounted so returning never moves a target.
-function dropTopic(){
+// Keep the original related buttons mounted so returning never moves a target.
+function dropDay(){
  for(const item of $$('#orbit [data-depth="2"]'))item.remove()
  for(const photo of $$('.tile.behindText'))photo.classList.remove('behindText')
  tipStory=branchStory=null
 }
-function showDay(){
+function showRelated(){
  cancelRest()
  if(!rootStory||!branchStory)return
- dropTopic()
+ dropDay()
  for(const item of orbit.children)item.classList.remove('hot','muted')
  board.dataset.level='0'
  backLabel();feature(rootStory)
@@ -504,17 +503,16 @@ function enterSide(btn,s,slot,depth){
  if(btn.classList.contains('hot'))return
  if(depth===1){
   const returning=branchStory===s
-  if(!returning)dropTopic()
+  if(!returning)dropDay()
   branchStory=s
   tipStory=null
   pin(btn)
   board.dataset.level='1'
-  const {topic,list}=forTopic(s)
-  legend('More in',topic)
+  legend('More from',fullDate(s.doc.date))
   if(returning){
    for(const item of $$('#orbit [data-depth="2"]'))item.classList.remove('muted')
   }else{
-   const taken=Array.from(orbit.children,b=>b.slotPos)
+   const list=forDay(s),taken=Array.from(orbit.children,b=>b.slotPos)
    showTitles(list,positions(slot,list.length,taken),2)
   }
  }else{
@@ -565,7 +563,7 @@ function highlight(btn,s){
  feature(s)
  if(!matchMedia('(min-width:681px)').matches)return
  board.dataset.level='0'
- const here=tileSlots[tiles.indexOf(s.n)],list=forDay(s)
+ const here=tileSlots[tiles.indexOf(s.n)],list=forTopic(s)
  showTitles(list,positions(here,list.length),1)
 }
 window.addEventListener('keydown',e=>{if(e.key==='Escape')clearHighlight()})
