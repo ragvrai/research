@@ -462,8 +462,8 @@ function forDay(s){
 }
 function forTopic(s){
  // Use the story's established topic, with curated subject groups for untagged entries.
- const ranked=related(s).filter(t=>t!==rootStory)
- const eligible=stories.filter(t=>t!==s&&t!==rootStory&&t.doc.area===s.doc.area)
+ const ranked=related(s)
+ const eligible=stories.filter(t=>t!==s&&t.doc.area===s.doc.area)
  const tag=s.tags.find(tag=>eligible.some(t=>t.tags.includes(tag)))
  const group=tag?eligible.filter(t=>t.tags.includes(tag)):[]
  const candidates=tag?[...new Set([...ranked.filter(t=>t.tags.includes(tag)),...group])]:ranked
