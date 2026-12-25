@@ -16,7 +16,7 @@ SRC = ROOT / "digests"
 OUT = ROOT / "_site"
 HIDDEN_SECTIONS = ("Jobs",)
 # Housekeeping sections: shown, but not used for topic tags.
-UNTAGGED_SECTIONS = ("Dropped", "Zotero", "Pharma", "Not", "Sources")
+UNTAGGED_SECTIONS = ("Dropped", "Zotero", "Pharma", "Not", "Sources", "Quality")
 
 # Topic tags: keyword patterns matched against each list item / paragraph.
 TOPICS = {
