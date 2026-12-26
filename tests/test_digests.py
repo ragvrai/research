@@ -6,6 +6,7 @@ They cover what PUBLISHING.md asks of a digest and nothing about its wording,
 sections or length, so an ordinary daily digest always passes.
 """
 import datetime
+import itertools
 import json
 import re
 import shutil
@@ -31,7 +32,7 @@ KINDS = ("Daily", "Weekly")
 # mistake there cannot hide itself here.
 PRIVATE = sorted({"Jobs", *publish.PRIVATE, *build.HIDDEN_SECTIONS})
 PRIVATE_HEADING = re.compile(
-    r"^ {0,3}#{1,6}[ \t]+(?:\[\[[^\]|]*\|)?[\W_]*(?:%s)(?![^\W_])"
+    r"^(?: {0,3}>[ \t]?)* {0,3}#{1,6}[ \t]+(?:\[\[[^\]|]*\|)?[\W_]*(?:%s)(?![^\W_])"
     % "|".join(map(re.escape, PRIVATE)), re.I)
 
 
@@ -107,7 +108,8 @@ class PublishStripsPrivateSections(unittest.TestCase):
         for heading in ("## Jobs (Toronto)", "## Jobs: Toronto", "## jobs", "## JOBS",
                         "## **Jobs**", "## [[Jobs]]", "## Jobs ##", " ## Jobs", "# Jobs",
                         "## _Jobs_", "## __Jobs__", "Jobs\n----", "**Jobs** (Toronto)\n===",
-                        "## [[Career|Jobs]]", "## [Jobs](https://example.com)", "Jobs\n(Toronto)\n---"):
+                        "## [[Career|Jobs]]", "## [Jobs](https://example.com)", "Jobs\n(Toronto)\n---",
+                        "> ## Jobs", "> [!note] Jobs", "**Jobs**", "**Jobs:**", "**Jobs (Toronto)**"):
             with self.subTest(heading):
                 text = f"{self.BEFORE}{heading}\n\n- PRIVATE\n\n### Toronto\n\n- PRIVATE\n"
                 self.assertEqual(publish.strip(text), self.BEFORE)
@@ -127,6 +129,24 @@ class PublishStripsPrivateSections(unittest.TestCase):
             text = f"{self.BEFORE}## Jobs\n\n{mark}sh\n# Notes\nPRIVATE\n{mark}\n\nPRIVATE\n\n{self.AFTER}"
             self.assertEqual(publish.strip(text), self.BEFORE + self.AFTER)
 
+    def test_a_comment_inside_a_private_section_does_not_end_it(self):
+        text = self.BEFORE + "## Jobs\n\n<!--\n## Old list\n-->\nPRIVATE\n\n" + self.AFTER
+        self.assertEqual(publish.strip(text), self.BEFORE + self.AFTER)
+
+    def test_nothing_private_survives_in_any_mix_of_layouts(self):
+        starts = ["## Jobs", "### Jobs (Toronto)", "# __Jobs__", "## [[Career|Jobs]]", "Jobs\n---",
+                  "Jobs\n(Toronto)\n===", "> ## Jobs", "**Jobs**", "> [!note]- Jobs"]
+        before = ["", "***\n", "---\n", "```\ncode\n```\n", "- item\n", "Text\n", "> quote\n", "<!-- note -->\n"]
+        inside = ["PRIVATE\n", "- PRIVATE\n---\nPRIVATE\n", "```sh\n# a\nPRIVATE\n```\nPRIVATE\n",
+                  "<!--\n# old\n-->\nPRIVATE\n", "> # quoted\n\nPRIVATE\n", "~~~\n```\n# a\n~~~\nPRIVATE\n"]
+        for start, lead, body, eol in itertools.product(starts, before, inside, ("\n", "\r\n")):
+            text = f"{self.BEFORE}{lead}{start}\n\n{body}\n# Public\n\n- Kept source\n".replace("\n", eol)
+            with self.subTest(text=text):
+                result = publish.strip(text)
+                self.assertNotIn("PRIVATE", result)
+                self.assertIn("Kept source", result)
+                self.assertTrue(result.startswith(self.BEFORE.replace("\n", eol)))
+
     def test_a_higher_private_heading_widens_the_section(self):
         for higher in ("Jobs\n---", "## Jobs"):
             text = f"{self.BEFORE}### Jobs\n\nPRIVATE\n\n{higher}\n\n### Canada\n\nPRIVATE\n\n{self.AFTER}"
@@ -138,7 +158,7 @@ class PublishStripsPrivateSections(unittest.TestCase):
                          self.BEFORE + rest)
 
     def test_headings_that_only_mention_jobs_are_kept(self):
-        text = self.BEFORE + "## AI and jobs\n\n- Kept\n\n## Job cuts at Intel\n\n- Jobs data\n---\n\n  - Jobs data\n---\n"
+        text = self.BEFORE + "## AI and jobs\n\n- **Jobs** data\n\nJobs grew.\n\n**Jobs** grew, **too**, in May.\n\n**Jobs report beats forecasts**\n\n## Job cuts at Intel\n\n- Jobs data\n---\n\n  - Jobs data\n---\n"
         self.assertEqual(publish.strip(text), text)
         self.assertEqual(private_lines(text), [])
 

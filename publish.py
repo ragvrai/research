@@ -6,7 +6,7 @@ The repo is public, so sections listed in PRIVATE never get committed. A
 section is private if its heading, at any level and in any case, starts with a
 word in PRIVATE: "## Jobs", "## Jobs (Toronto)", "### jobs", or "Jobs" underlined
 with --- or ===. Everything up to the next # heading of the same or a higher
-level goes with it.
+level goes with it. A quoted heading, a bold line or a callout title counts too.
 """
 import pathlib, re, sys
 
@@ -16,46 +16,62 @@ HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*)")
 UNDERLINE = re.compile(r"^ {0,3}(=+|-+)\s*$")  # makes the lines above it a heading
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)")
 LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s")
+QUOTE = re.compile(r"^(?: {0,3}>[ \t]?)+")
+# Not headings, but they read like one: a line that is all bold, and a callout title.
+LOOKS_LIKE_HEADING = re.compile(r"^\s*(?:(?:\*\*|__).*(?:\*\*|__):?|\[!\w+\][+-]?.*)\s*$")
 # The first word may follow bold marks or an emoji, and end with an underscore.
 PRIVATE_TEXT = re.compile(r"[\W_]*(?:%s)(?![^\W_])" % "|".join(map(re.escape, PRIVATE)), re.I)
+# "**Jobs (Toronto)**" is private; "**Jobs report beats forecasts**" is news.
+PRIVATE_TITLE = re.compile(r"[\W_]*(?:%s)\s*(?:[^\w\s]|_|$)" % "|".join(map(re.escape, PRIVATE)), re.I)
 
 def shown(text):
     """The text a reader sees: [[page|Jobs]] and [Jobs](link) both show Jobs."""
     text = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", text)
-    return re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    return re.sub(r"^\s*\[!\w+\][+-]?", "", text)
 
-def is_paragraph(line):
-    return bool(line.strip()) and not any(p.match(line) for p in (HEADING, UNDERLINE, LIST_ITEM))
-
-def underlined_level(lines, i):
-    """1 or 2 if a heading underlined with === or --- starts at line i, else 0."""
-    if not is_paragraph(lines[i]) or (i and is_paragraph(lines[i - 1])):
+def private_level(lines, i):
+    """The level of the private heading that starts at line i, or 0."""
+    line = lines[i]
+    m = HEADING.match(line)
+    if not PRIVATE_TEXT.match(shown(m.group(2) if m else line)):
         return 0
-    while i < len(lines) and is_paragraph(lines[i]):
-        i += 1
-    m = UNDERLINE.match(lines[i]) if i < len(lines) else None
-    return 0 if not m else 1 if m.group(1)[0] == "=" else 2
+    if m:
+        return len(m.group(1))
+    if LIST_ITEM.match(line):
+        return 0
+    for below in lines[i + 1:]:
+        u = UNDERLINE.match(below)
+        if u:
+            return 1 if u.group(1)[0] == "=" else 2
+        if not below.strip() or HEADING.match(below) or LIST_ITEM.match(below):
+            break
+    # A bold line has no level, so assume a high one and remove its subsections too.
+    return 2 if LOOKS_LIKE_HEADING.match(line) and PRIVATE_TITLE.match(shown(line)) else 0
 
 def strip(text):
-    # When the Markdown is ambiguous this removes too much, never too little:
-    # only a # heading outside a code block can end a private section.
+    # When the Markdown is ambiguous this removes too much, never too little. Many
+    # things can start a private section. Only a plain # heading of the same or a
+    # higher level, outside any quote, code block or comment, can end one.
     out, lines = [], text.splitlines(keepends=True)
-    skip, fence = 0, ""  # level of the private heading we are under; open code fence in it
+    unquoted = [QUOTE.sub("", line) for line in lines]
+    skip, fence, comment = 0, "", False  # the last two: open inside the private section
     for i, line in enumerate(lines):
-        m, f = HEADING.match(line), FENCE.match(line)
-        level = len(m.group(1)) if m else underlined_level(lines, i)
-        if level and PRIVATE_TEXT.match(shown(m.group(2) if m else line)):
+        m, f, level = HEADING.match(line), FENCE.match(line), private_level(unquoted, i)
+        if level:
             skip = min(skip or level, level)
         elif skip and fence:
             if f and f.group(1).startswith(fence) and not f.group(2).strip():
                 fence = ""
-        elif skip and f:
+        elif skip and f and not comment:
             fence = f.group(1)
-        elif skip and m and level <= skip:
+        elif skip and m and not comment and len(m.group(1)) <= skip:
             skip = 0
         if not skip:
-            fence = ""
+            fence, comment = "", False
             out.append(line)
+        elif not fence and ("<!--" in line or "-->" in line):
+            comment = line.rfind("<!--") > line.rfind("-->")
     return "".join(out)
 
 if __name__ == "__main__":
