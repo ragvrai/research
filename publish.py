@@ -13,24 +13,48 @@ import pathlib, re, sys
 PRIVATE = ("Jobs",)
 
 HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*)")
-# [\W_]* allows for bold, links or an emoji before the word.
-# The word may be followed by an underscore (## _Jobs_), which \b would not allow.
-PRIVATE_TEXT = re.compile(r"[\W_]*(?:%s)(?![^\W_])" % "|".join(map(re.escape, PRIVATE)), re.I)
-UNDERLINE = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")  # makes the line above a heading
+UNDERLINE = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")  # makes the lines above it a heading
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)")
 LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s")
+# The first word may follow bold marks or an emoji, and end with an underscore.
+PRIVATE_TEXT = re.compile(r"[\W_]*(?:%s)(?![^\W_])" % "|".join(map(re.escape, PRIVATE)), re.I)
+
+def shown(text):
+    """The text a reader sees: [[page|Jobs]] and [Jobs](link) both show Jobs."""
+    text = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", text)
+    return re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+
+def is_paragraph(line):
+    return bool(line.strip()) and not any(p.match(line) for p in (HEADING, UNDERLINE, LIST_ITEM))
+
+def underlined_level(lines, i):
+    """1 or 2 if a heading underlined with === or --- starts at line i, else 0."""
+    if not is_paragraph(lines[i]) or (i and is_paragraph(lines[i - 1])):
+        return 0
+    while i < len(lines) and is_paragraph(lines[i]):
+        i += 1
+    m = UNDERLINE.match(lines[i]) if i < len(lines) else None
+    return 0 if not m else 1 if m.group(1)[0] == "=" else 2
 
 def strip(text):
-    out, skip = [], 0  # skip = level of the private heading we are under, or 0
-    lines = text.splitlines(keepends=True)
-    for line, below in zip(lines, lines[1:] + [""]):
-        m, under = HEADING.match(line), UNDERLINE.match(below)
-        # An underlined heading can start a private section but never ends one:
-        # keeping too little is safer than keeping something private.
-        if under and not m and not skip and not LIST_ITEM.match(line) and PRIVATE_TEXT.match(line):
-            skip = 1 if under.group(1)[0] == "=" else 2
-        if m and (not skip or len(m.group(1)) <= skip):
-            skip = len(m.group(1)) if PRIVATE_TEXT.match(m.group(2)) else 0
+    # When the Markdown is ambiguous this removes too much, never too little:
+    # only a # heading outside a code block can end a private section.
+    out, lines = [], text.splitlines(keepends=True)
+    skip, fence = 0, ""  # level of the private heading we are under; open code fence in it
+    for i, line in enumerate(lines):
+        m, f = HEADING.match(line), FENCE.match(line)
+        level = len(m.group(1)) if m else underlined_level(lines, i)
+        if level and PRIVATE_TEXT.match(shown(m.group(2) if m else line)):
+            skip = min(skip or level, level)
+        elif skip and fence:
+            if f and f.group(1).startswith(fence) and not f.group(2).strip():
+                fence = ""
+        elif skip and f:
+            fence = f.group(1)
+        elif skip and m and level <= skip:
+            skip = 0
         if not skip:
+            fence = ""
             out.append(line)
     return "".join(out)
 

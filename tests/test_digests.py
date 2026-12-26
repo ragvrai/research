@@ -27,22 +27,21 @@ AREAS = ("AI", "Bio")
 KINDS = ("Daily", "Weekly")
 
 # "Jobs" is spelled out so that emptying the lists in the scripts cannot turn
-# the check off. The pattern is kept apart from the one in publish.py so that a
+# the check off. The pattern is kept apart from the ones in publish.py so that a
 # mistake there cannot hide itself here.
 PRIVATE = sorted({"Jobs", *publish.PRIVATE, *build.HIDDEN_SECTIONS})
 PRIVATE_HEADING = re.compile(
-    r"^ {0,3}#{1,6}[ \t]+[\W_]*(?:%s)(?![^\W_])" % "|".join(map(re.escape, PRIVATE)), re.I)
-# The same heading written as a line with --- or === under it.
-PRIVATE_UNDERLINED = re.compile(
-    r"^ {0,3}(?!(?:[-*+]|\d+[.)])\s)(?:[^\w\n]|_)*(?:%s)(?![^\W_]).*\n {0,3}(?:=+|-+)[ \t]*$"
-    % "|".join(map(re.escape, PRIVATE)), re.I | re.M)
+    r"^ {0,3}#{1,6}[ \t]+(?:\[\[[^\]|]*\|)?[\W_]*(?:%s)(?![^\W_])"
+    % "|".join(map(re.escape, PRIVATE)), re.I)
 
 
 def private_lines(text):
-    """Line numbers of private headings."""
-    found = {n for n, line in enumerate(text.splitlines(), 1) if PRIVATE_HEADING.match(line)}
-    return sorted(found | {text.count("\n", 0, m.start()) + 1
-                           for m in PRIVATE_UNDERLINED.finditer(text)})
+    """Line numbers of private headings, and of the first line publish.py would remove."""
+    lines, kept = text.splitlines(), publish.strip(text).splitlines()
+    found = {n for n, line in enumerate(lines, 1) if PRIVATE_HEADING.match(line)}
+    if kept != lines:
+        found.add(next((n for n, (a, b) in enumerate(zip(lines, kept), 1) if a != b), len(kept) + 1))
+    return sorted(found)
 
 
 def digest_files():
@@ -107,7 +106,8 @@ class PublishStripsPrivateSections(unittest.TestCase):
     def test_every_form_of_the_heading(self):
         for heading in ("## Jobs (Toronto)", "## Jobs: Toronto", "## jobs", "## JOBS",
                         "## **Jobs**", "## [[Jobs]]", "## Jobs ##", " ## Jobs", "# Jobs",
-                        "## _Jobs_", "## __Jobs__", "Jobs\n----", "**Jobs** (Toronto)\n==="):
+                        "## _Jobs_", "## __Jobs__", "Jobs\n----", "**Jobs** (Toronto)\n===",
+                        "## [[Career|Jobs]]", "## [Jobs](https://example.com)", "Jobs\n(Toronto)\n---"):
             with self.subTest(heading):
                 text = f"{self.BEFORE}{heading}\n\n- PRIVATE\n\n### Toronto\n\n- PRIVATE\n"
                 self.assertEqual(publish.strip(text), self.BEFORE)
@@ -117,13 +117,23 @@ class PublishStripsPrivateSections(unittest.TestCase):
         text = self.BEFORE + "## Jobs\n\nPRIVATE\n---\nPRIVATE\n\n" + self.AFTER
         self.assertEqual(publish.strip(text), self.BEFORE + self.AFTER)
 
+    def test_a_code_block_inside_a_private_section_does_not_end_it(self):
+        for mark in ("```", "~~~~"):
+            text = f"{self.BEFORE}## Jobs\n\n{mark}sh\n# Notes\nPRIVATE\n{mark}\n\nPRIVATE\n\n{self.AFTER}"
+            self.assertEqual(publish.strip(text), self.BEFORE + self.AFTER)
+
+    def test_a_higher_private_heading_widens_the_section(self):
+        for higher in ("Jobs\n---", "## Jobs"):
+            text = f"{self.BEFORE}### Jobs\n\nPRIVATE\n\n{higher}\n\n### Canada\n\nPRIVATE\n\n{self.AFTER}"
+            self.assertEqual(publish.strip(text), self.BEFORE + self.AFTER)
+
     def test_subsection_ends_at_the_next_heading_of_its_level(self):
         rest = "### Trials\n\n- Kept\n\n" + self.AFTER
         self.assertEqual(publish.strip(self.BEFORE + "### Jobs\n\n- PRIVATE\n\n" + rest),
                          self.BEFORE + rest)
 
     def test_headings_that_only_mention_jobs_are_kept(self):
-        text = self.BEFORE + "## AI and jobs\n\n- Kept\n\n## Job cuts at Intel\n\n- Jobs data\n---\n"
+        text = self.BEFORE + "## AI and jobs\n\n- Kept\n\n## Job cuts at Intel\n\n- Jobs data\n---\n\n  - Jobs data\n---\n"
         self.assertEqual(publish.strip(text), text)
         self.assertEqual(private_lines(text), [])
 
