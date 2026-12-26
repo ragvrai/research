@@ -1,0 +1,167 @@
+"""Checks that run on pull requests and before every deploy.
+
+Run locally: python3 -m unittest discover -s tests -v
+
+They cover what PUBLISHING.md asks of a digest and nothing about its wording,
+sections or length, so an ordinary daily digest always passes.
+"""
+import datetime
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DIGESTS = ROOT / "digests"
+sys.path.insert(0, str(ROOT))
+sys.dont_write_bytecode = True
+
+import build  # noqa: E402
+import publish  # noqa: E402
+
+AREAS = ("AI", "Bio")
+KINDS = ("Daily", "Weekly")
+
+# "Jobs" is spelled out so that emptying the lists in the scripts cannot turn
+# the check off. Any level, any case, and any text after the first word count:
+# publish.py removes only an exact "## Jobs", so this has to catch the rest.
+PRIVATE = sorted({"Jobs", *publish.PRIVATE, *build.HIDDEN_SECTIONS})
+PRIVATE_HEADING = re.compile(
+    r"^ {0,3}#{1,6}[ \t]+[\W_]*(?:%s)\b" % "|".join(map(re.escape, PRIVATE)), re.I)
+
+
+def digest_files():
+    """Every file under digests/, except hidden ones such as .DS_Store."""
+    return sorted(p for p in DIGESTS.rglob("*")
+                  if p.is_file() and not p.name.startswith("."))
+
+
+def rel(path):
+    return path.relative_to(ROOT).as_posix()
+
+
+def layout_problem(path):
+    """Why a file breaks digests/<Area>/<Kind>/<date>.md, or None."""
+    parts = path.relative_to(DIGESTS).parts
+    if len(parts) != 3 or parts[0] not in AREAS or parts[1] not in KINDS:
+        return "must be in digests/<AI or Bio>/<Daily or Weekly>/"
+    kind, name = parts[1], parts[2]
+    try:
+        if kind == "Daily":
+            m = re.fullmatch(r"(\d{4})-(\d\d)-(\d\d)\.md", name)
+            datetime.date(*map(int, m.groups()))
+        else:
+            m = re.fullmatch(r"(\d{4})-W(\d\d)\.md", name)
+            datetime.date.fromisocalendar(*map(int, m.groups()), 1)
+    except (AttributeError, ValueError):  # no match, or no such day or week
+        want = "YYYY-MM-DD.md" if kind == "Daily" else "YYYY-Www.md"
+        return f"a {kind} file must be named {want} with a real date"
+    return None
+
+
+def title_problem(text):
+    """Why the title cannot be read from the front matter, or None."""
+    fm = re.match(r"^---\n(.*?)\n---\n", text, re.S)  # same pattern as build.py
+    if not fm:
+        return "no front matter between two --- lines at the top of the file"
+    title = re.search(r"^title:(.*)$", fm.group(1), re.M)
+    if not title:
+        return "no title: line in the front matter"
+    if not title.group(1).strip().strip("\"'").strip():
+        return "the title: line is empty"
+    return None
+
+
+class PublishStripsPrivateSections(unittest.TestCase):
+    BEFORE = ('---\ntitle: "T"\ndate: 2026-01-02\n---\n# Bio digest: 2026-01-02\n\n'
+              "## What changed\n\n- Kept item about jobs\n\n")
+    JOBS = "## Jobs\n\n- PRIVATE-A\n\n### Toronto\n\n- PRIVATE-B\n\n"
+    AFTER = "## Sources\n\n- Kept source\n"
+
+    def test_section_in_the_middle(self):
+        self.assertEqual(publish.strip(self.BEFORE + self.JOBS + self.AFTER),
+                         self.BEFORE + self.AFTER)
+
+    def test_section_at_the_end(self):
+        self.assertEqual(publish.strip(self.BEFORE + self.JOBS), self.BEFORE)
+
+    def test_repeated_section(self):
+        text = self.BEFORE + self.JOBS + self.AFTER + self.JOBS
+        self.assertEqual(publish.strip(text), self.BEFORE + self.AFTER)
+
+    def test_digest_without_one_is_unchanged(self):
+        self.assertEqual(publish.strip(self.BEFORE + self.AFTER),
+                         self.BEFORE + self.AFTER)
+
+    def test_command_writes_the_stripped_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            shutil.copy(ROOT / "publish.py", tmp)
+            src = tmp / "2026-01-02.md"
+            src.write_text(self.BEFORE + self.JOBS + self.AFTER, encoding="utf-8")
+            subprocess.run([sys.executable, str(tmp / "publish.py"), str(src), "Bio", "Daily"],
+                           check=True, stdout=subprocess.DEVNULL)
+            out = tmp / "digests" / "Bio" / "Daily" / "2026-01-02.md"
+            self.assertEqual(out.read_text(encoding="utf-8"), self.BEFORE + self.AFTER)
+
+
+class CommittedDigests(unittest.TestCase):
+    def setUp(self):
+        self.files = digest_files()
+        self.assertTrue(self.files, "no digests found")
+
+    def report(self, problems):
+        if problems:
+            self.fail("\n" + "\n".join(problems))
+
+    def test_no_private_section(self):
+        # Workflow logs are public: name the line, never print its text.
+        self.report([
+            f"{rel(p)}:{n}: private section heading"
+            for p in self.files
+            for n, line in enumerate(
+                p.read_text(encoding="utf-8", errors="replace").splitlines(), 1)
+            if PRIVATE_HEADING.match(line)])
+
+    def test_file_name_and_folder(self):
+        found = [(p, layout_problem(p)) for p in self.files]
+        self.report([f"{rel(p)}: {why}" for p, why in found if why])
+
+    def test_front_matter_and_title(self):
+        found = [(p, title_problem(p.read_text(encoding="utf-8")))
+                 for p in self.files if p.suffix == ".md"]
+        self.report([f"{rel(p)}: {why}" for p, why in found if why])
+
+
+class BuiltSite(unittest.TestCase):
+    def test_contains_every_digest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for name in ("build.py", "template.html"):
+                shutil.copy(ROOT / name, tmp)
+            shutil.copytree(DIGESTS, tmp / "digests")
+            run = subprocess.run([sys.executable, str(tmp / "build.py")],
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            self.assertEqual(run.returncode, 0, "build.py failed:\n" + run.stderr)
+            page = (tmp / "_site" / "index.html").read_text(encoding="utf-8")
+
+        start = page.find('{"digests": ')
+        self.assertNotEqual(start, -1, "the page holds no digest data")
+        built = json.JSONDecoder().raw_decode(page, start)[0]["digests"]
+
+        want = {"-".join(p.relative_to(DIGESTS).with_suffix("").parts).lower(): rel(p)
+                for p in digest_files()}
+        got = [d["id"].lower() for d in built]
+        missing = [path for key, path in want.items() if key not in got]
+        self.assertEqual(missing, [], "digests missing from the built page")
+        self.assertEqual(len(got), len(want), "the page has extra or repeated digests")
+        empty = [want[d["id"].lower()] for d in built if not d["html"].strip()]
+        self.assertEqual(empty, [], "digests with no text on the built page")
+
+
+if __name__ == "__main__":
+    unittest.main()
