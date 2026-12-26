@@ -27,8 +27,8 @@ AREAS = ("AI", "Bio")
 KINDS = ("Daily", "Weekly")
 
 # "Jobs" is spelled out so that emptying the lists in the scripts cannot turn
-# the check off. Any level, any case, and any text after the first word count:
-# publish.py removes only an exact "## Jobs", so this has to catch the rest.
+# the check off. The pattern is kept apart from the one in publish.py so that a
+# mistake there cannot hide itself here.
 PRIVATE = sorted({"Jobs", *publish.PRIVATE, *build.HIDDEN_SECTIONS})
 PRIVATE_HEADING = re.compile(
     r"^ {0,3}#{1,6}[ \t]+[\W_]*(?:%s)\b" % "|".join(map(re.escape, PRIVATE)), re.I)
@@ -92,6 +92,22 @@ class PublishStripsPrivateSections(unittest.TestCase):
     def test_repeated_section(self):
         text = self.BEFORE + self.JOBS + self.AFTER + self.JOBS
         self.assertEqual(publish.strip(text), self.BEFORE + self.AFTER)
+
+    def test_every_form_of_the_heading(self):
+        for heading in ("## Jobs (Toronto)", "## Jobs: Toronto", "## jobs", "## JOBS",
+                        "## **Jobs**", "## [[Jobs]]", "## Jobs ##", " ## Jobs", "# Jobs"):
+            with self.subTest(heading):
+                text = f"{self.BEFORE}{heading}\n\n- PRIVATE\n\n### Toronto\n\n- PRIVATE\n"
+                self.assertEqual(publish.strip(text), self.BEFORE)
+
+    def test_subsection_ends_at_the_next_heading_of_its_level(self):
+        rest = "### Trials\n\n- Kept\n\n" + self.AFTER
+        self.assertEqual(publish.strip(self.BEFORE + "### Jobs\n\n- PRIVATE\n\n" + rest),
+                         self.BEFORE + rest)
+
+    def test_headings_that_only_mention_jobs_are_kept(self):
+        text = self.BEFORE + "## AI and jobs\n\n- Kept\n\n## Job cuts at Intel\n\n- Kept\n"
+        self.assertEqual(publish.strip(text), text)
 
     def test_digest_without_one_is_unchanged(self):
         self.assertEqual(publish.strip(self.BEFORE + self.AFTER),
