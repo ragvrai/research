@@ -17,18 +17,20 @@ UNDERLINE = re.compile(r"^ {0,3}(=+|-+)\s*$")  # makes the lines above it a head
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)")
 LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s")
 QUOTE = re.compile(r"^(?: {0,3}>[ \t]?)+")
-# Not headings, but they read like one: a line that is all bold, and a callout title.
-LOOKS_LIKE_HEADING = re.compile(r"^\s*(?:(?:\*\*|__).*(?:\*\*|__):?|\[!\w+\][+-]?.*)\s*$")
+# Not headings, but they read like one.
+BOLD_LINE = re.compile(r"^\s*(?:\*\*|__).*(?:\*\*|__):?\s*$")
+CALLOUT = re.compile(r"^\s*\[!\w+\][+-]?")
 # The first word may follow bold marks or an emoji, and end with an underscore.
 PRIVATE_TEXT = re.compile(r"[\W_]*(?:%s)(?![^\W_])" % "|".join(map(re.escape, PRIVATE)), re.I)
-# "**Jobs (Toronto)**" is private; "**Jobs report beats forecasts**" is news.
-PRIVATE_TITLE = re.compile(r"[\W_]*(?:%s)\s*(?:[^\w\s]|_|$)" % "|".join(map(re.escape, PRIVATE)), re.I)
+# As a bold line, "Jobs (Toronto)" and "Jobs in Toronto" are private but "Jobs report
+# beats forecasts" is news. A callout title that starts with Jobs is always private.
+PRIVATE_TITLE = re.compile(r"[\W_]*(?:%s)(?:\s*(?:[^\w\s]|_|$)|\s+(?:in|near)\b)" % "|".join(map(re.escape, PRIVATE)), re.I)
 
 def shown(text):
     """The text a reader sees: [[page|Jobs]] and [Jobs](link) both show Jobs."""
     text = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", text)
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
-    return re.sub(r"^\s*\[!\w+\][+-]?", "", text)
+    return CALLOUT.sub("", text)
 
 def private_level(lines, i):
     """The level of the private heading that starts at line i, or 0."""
@@ -46,8 +48,8 @@ def private_level(lines, i):
             return 1 if u.group(1)[0] == "=" else 2
         if not below.strip() or HEADING.match(below) or LIST_ITEM.match(below):
             break
-    # A bold line has no level, so assume a high one and remove its subsections too.
-    return 2 if LOOKS_LIKE_HEADING.match(line) and PRIVATE_TITLE.match(shown(line)) else 0
+    # These have no level, so assume a high one and remove any subsections too.
+    return 2 if CALLOUT.match(line) or (BOLD_LINE.match(line) and PRIVATE_TITLE.match(shown(line))) else 0
 
 def strip(text):
     # When the Markdown is ambiguous this removes too much, never too little. Many

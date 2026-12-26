@@ -109,7 +109,7 @@ class PublishStripsPrivateSections(unittest.TestCase):
                         "## **Jobs**", "## [[Jobs]]", "## Jobs ##", " ## Jobs", "# Jobs",
                         "## _Jobs_", "## __Jobs__", "Jobs\n----", "**Jobs** (Toronto)\n===",
                         "## [[Career|Jobs]]", "## [Jobs](https://example.com)", "Jobs\n(Toronto)\n---",
-                        "> ## Jobs", "> [!note] Jobs", "**Jobs**", "**Jobs:**", "**Jobs (Toronto)**"):
+                        "> ## Jobs", "> [!note] Jobs", "> [!tip]- Jobs in Toronto", "**Jobs in Toronto**", "**Jobs**", "**Jobs:**", "**Jobs (Toronto)**"):
             with self.subTest(heading):
                 text = f"{self.BEFORE}{heading}\n\n- PRIVATE\n\n### Toronto\n\n- PRIVATE\n"
                 self.assertEqual(publish.strip(text), self.BEFORE)
