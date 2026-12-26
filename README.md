@@ -16,6 +16,15 @@ A reading site for the daily Bio and AI digests and the weekly AI digest.
 Run `python3 publish.py <file> <Area> <Kind>`, commit and push.
 See `PUBLISHING.md` for the exact steps the daily runs follow.
 
+## Checks
+
+`tests/` checks that no private section is committed, that every digest has a
+title and the right file name and folder, and that the built page contains
+every digest. The checks run on pull requests and before every deploy. If one
+fails, the site is not redeployed. To run them locally:
+
+    python3 -m unittest discover -s tests -v
+
 ## Preview locally
 
     python3 build.py && open _site/index.html
