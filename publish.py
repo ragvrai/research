@@ -13,7 +13,7 @@ import pathlib, re, sys
 PRIVATE = ("Jobs",)
 
 HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*)")
-UNDERLINE = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")  # makes the lines above it a heading
+UNDERLINE = re.compile(r"^ {0,3}(=+|-+)\s*$")  # makes the lines above it a heading
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)")
 LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s")
 # The first word may follow bold marks or an emoji, and end with an underscore.

@@ -117,6 +117,11 @@ class PublishStripsPrivateSections(unittest.TestCase):
         text = self.BEFORE + "## Jobs\n\nPRIVATE\n---\nPRIVATE\n\n" + self.AFTER
         self.assertEqual(publish.strip(text), self.BEFORE + self.AFTER)
 
+    def test_windows_line_endings(self):
+        text = self.BEFORE + "Jobs\n---\n\nPRIVATE\n\n" + self.AFTER
+        self.assertEqual(publish.strip(text.replace("\n", "\r\n")),
+                         (self.BEFORE + self.AFTER).replace("\n", "\r\n"))
+
     def test_a_code_block_inside_a_private_section_does_not_end_it(self):
         for mark in ("```", "~~~~"):
             text = f"{self.BEFORE}## Jobs\n\n{mark}sh\n# Notes\nPRIVATE\n{mark}\n\nPRIVATE\n\n{self.AFTER}"
