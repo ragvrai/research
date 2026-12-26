@@ -31,7 +31,18 @@ KINDS = ("Daily", "Weekly")
 # mistake there cannot hide itself here.
 PRIVATE = sorted({"Jobs", *publish.PRIVATE, *build.HIDDEN_SECTIONS})
 PRIVATE_HEADING = re.compile(
-    r"^ {0,3}#{1,6}[ \t]+[\W_]*(?:%s)\b" % "|".join(map(re.escape, PRIVATE)), re.I)
+    r"^ {0,3}#{1,6}[ \t]+[\W_]*(?:%s)(?![^\W_])" % "|".join(map(re.escape, PRIVATE)), re.I)
+# The same heading written as a line with --- or === under it.
+PRIVATE_UNDERLINED = re.compile(
+    r"^ {0,3}(?!(?:[-*+]|\d+[.)])\s)(?:[^\w\n]|_)*(?:%s)(?![^\W_]).*\n {0,3}(?:=+|-+)[ \t]*$"
+    % "|".join(map(re.escape, PRIVATE)), re.I | re.M)
+
+
+def private_lines(text):
+    """Line numbers of private headings."""
+    found = {n for n, line in enumerate(text.splitlines(), 1) if PRIVATE_HEADING.match(line)}
+    return sorted(found | {text.count("\n", 0, m.start()) + 1
+                           for m in PRIVATE_UNDERLINED.finditer(text)})
 
 
 def digest_files():
@@ -95,10 +106,16 @@ class PublishStripsPrivateSections(unittest.TestCase):
 
     def test_every_form_of_the_heading(self):
         for heading in ("## Jobs (Toronto)", "## Jobs: Toronto", "## jobs", "## JOBS",
-                        "## **Jobs**", "## [[Jobs]]", "## Jobs ##", " ## Jobs", "# Jobs"):
+                        "## **Jobs**", "## [[Jobs]]", "## Jobs ##", " ## Jobs", "# Jobs",
+                        "## _Jobs_", "## __Jobs__", "Jobs\n----", "**Jobs** (Toronto)\n==="):
             with self.subTest(heading):
                 text = f"{self.BEFORE}{heading}\n\n- PRIVATE\n\n### Toronto\n\n- PRIVATE\n"
                 self.assertEqual(publish.strip(text), self.BEFORE)
+                self.assertEqual(private_lines(text), [self.BEFORE.count("\n") + 1])
+
+    def test_a_rule_inside_a_private_section_does_not_end_it(self):
+        text = self.BEFORE + "## Jobs\n\nPRIVATE\n---\nPRIVATE\n\n" + self.AFTER
+        self.assertEqual(publish.strip(text), self.BEFORE + self.AFTER)
 
     def test_subsection_ends_at_the_next_heading_of_its_level(self):
         rest = "### Trials\n\n- Kept\n\n" + self.AFTER
@@ -106,8 +123,9 @@ class PublishStripsPrivateSections(unittest.TestCase):
                          self.BEFORE + rest)
 
     def test_headings_that_only_mention_jobs_are_kept(self):
-        text = self.BEFORE + "## AI and jobs\n\n- Kept\n\n## Job cuts at Intel\n\n- Kept\n"
+        text = self.BEFORE + "## AI and jobs\n\n- Kept\n\n## Job cuts at Intel\n\n- Jobs data\n---\n"
         self.assertEqual(publish.strip(text), text)
+        self.assertEqual(private_lines(text), [])
 
     def test_digest_without_one_is_unchanged(self):
         self.assertEqual(publish.strip(self.BEFORE + self.AFTER),
@@ -139,9 +157,7 @@ class CommittedDigests(unittest.TestCase):
         self.report([
             f"{rel(p)}:{n}: private section heading"
             for p in self.files
-            for n, line in enumerate(
-                p.read_text(encoding="utf-8", errors="replace").splitlines(), 1)
-            if PRIVATE_HEADING.match(line)])
+            for n in private_lines(p.read_text(encoding="utf-8", errors="replace"))])
 
     def test_file_name_and_folder(self):
         found = [(p, layout_problem(p)) for p in self.files]
