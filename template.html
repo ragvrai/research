@@ -226,6 +226,15 @@ summary:before{content:'+';width:1ch}details[open]>summary:before{content:'–'}
 .dates .on{font:29px/1 var(--serif);letter-spacing:-.04em}.dates button{text-align:left;font-size:16px;line-height:1.45}.dates button:hover{text-decoration:underline}
 .dates .left{grid-column:2;font:12px/1.5 Mono,monospace;color:#5c5a52}
 .copy .fold{border-top:1px solid var(--line);margin-top:22px}.copy .fold+.fold{margin-top:0}.copy .fold[open]{padding-bottom:12px}.copy .fold li{font-size:15px;line-height:1.6}
+.whole .intro{font-size:14px;color:#5c5a52;margin-bottom:24px}.whole .intro p{margin:0}
+.whole .lead{margin-bottom:24px}.whole .lead .big{font-size:clamp(34px,4.4vw,54px);max-width:20ch}.whole h3{letter-spacing:-.035em;text-wrap:pretty}
+.whole .part{border-top:2px solid var(--ink);margin-top:38px;padding-top:12px}.whole .part h3{font:clamp(29px,3.2vw,40px)/1.06 var(--serif);margin:6px 0 12px}
+#reader .whole .stamp{margin:0 0 16px}#reader .whole .lead .stamp{margin:16px 0 0}
+.whole>article>.copy{margin-top:0}.whole .part .mini li,.whole .tap .mini li{border-color:var(--line)}.whole .part .mini .on,.whole .tap .mini .on{border-color:var(--rust)}
+.whole .link{min-height:44px;margin-top:10px}.whole .more{margin-top:40px}.whole .guess{margin-top:38px}
+.whole .tap{border-top:1px solid var(--line)}.whole .tap:last-of-type{border-bottom:1px solid var(--line)}.whole .tap[open]{padding-bottom:18px}
+.whole .tap summary{display:grid;grid-template-columns:1fr 20px;padding:10px 0}.whole .tap summary:before{order:1;width:auto;font:22px/1 Mono,monospace;text-align:right}
+.whole .tap .name{font:23px/1.18 var(--serif);letter-spacing:-.025em;text-wrap:pretty}.whole .tap summary:hover .name{color:var(--rust)}.whole .more .copy{margin-top:16px}
 #mast .start{margin-inline:9px;min-height:28px;vertical-align:bottom}
 @media(max-width:680px){.mini{grid-auto-flow:row;gap:0}.mini li,.mini .on{display:grid;grid-template-columns:66px 1fr;align-items:baseline;padding:8px 0}.briefs ul{columns:1}.mains{grid-template-columns:1fr}.navlinks{gap:11px}.bar{grid-template-columns:92px 1fr 62px;font-size:14px}.dates li{grid-template-columns:78px 1fr}.dates .on{font-size:25px}}
 /* The headlines occupy the gaps between photographs. */
@@ -742,7 +751,7 @@ function guessBox(s){
   '<output>'+top/2+esc(u)+'</output><input type="range" min="0" max="'+top+'" step="'+(top>20?1:.1)+'" value="'+top/2+'" aria-label="Your guess" oninput="this.previousElementSibling.textContent=this.value+\''+esc(u)+'\'"><button onclick="showGuess('+s.n+',this)">Show the answer</button>':
   bar('',...g.bars[0])+bar('g','Your guess',mine)+bar('t',...g.bars[1])+'<button onclick="openStory('+s.n+')">Read the story ↗</button>')+'</div>'
 }
-function showGuess(n,btn){guessed[stories[n].key]=+btn.previousElementSibling.value;btn.parentElement.outerHTML=guessBox(stories[n]);$('[data-guess="'+n+'"] button').focus({preventScroll:true})}
+function showGuess(n,btn){guessed[stories[n].key]=+btn.previousElementSibling.value;const at=btn.parentElement.parentElement;btn.parentElement.outerHTML=guessBox(stories[n]);at.querySelector('.guess button').focus({preventScroll:true})}
 function dayPage(ds,list){
  const all=list.filter(d=>d.kind=='Daily').flatMap(d=>d.stories),by=r=>all.filter(s=>s.rank==r)
  const topic=s=>esc(s.topic||s.tags[0]||field(s.doc)),open=s=>'<button class="go" onclick="openStory('+s.n+')">'
@@ -934,10 +943,44 @@ function openStory(n){
  const sources=!source&&s.src.length?'<div class="origins flex">'+s.src.map(a=>'<a rel="noopener noreferrer" href="'+esc(a[1])+'" target="_blank">'+esc(a[0])+' ↗</a>').join('')+'</div>':''
  showRead(art(s.pic)+'<div class="kicker">'+title(d)+' · '+fullDate(d.date)+' · '+esc(s.sec||s.tags[0]||'Story')+'</div><h2>'+esc(s.name)+'</h2>'+stamp(s)+'<div class="copy">'+text+'</div>'+(source?'<p class="srcline">Source: '+source+'</p>':'')+sources+line+'<div class="row under"><button class="link mono" onclick="openDoc('+d.j+')">Full digest ↗</button><button class="link mono" onclick="jumpTo(\''+d.date+'\')">All of '+short(d.date)+' ↓</button></div>'+(!line&&rel.length?'<div class="under"><div class="kicker">Related reading</div>'+rel.slice(0,3).map(t=>storyRow(t,true)).join('')+'</div>':''),'<button class="link mono" onclick="startDeck('+n+')">'+icon('cards')+' Related cards</button>'+buttonSave(s))
 }
+// A whole digest in ranked order: main story, other ranked stories, then the rest by section
+// as headlines that open in place. Text that is not a story stays in its section.
+// The day page's "why" lines are left out here, since the story text right below says the same.
+function fullDigest(d){
+ const t=document.createElement('template');t.innerHTML=d.html
+ for(const s of d.stories)t.content.querySelector('[data-i="'+s.i+'"]').remove()
+ t.content.querySelectorAll('ul,ol').forEach(l=>{if(!l.children.length)l.remove()})
+ const secs=[{name:'',nodes:[]}],folds=[]
+ for(const n of [...t.content.children]){
+  if(n.matches('.fold'))folds.push(n.outerHTML)
+  else if(n.tagName=='H2')secs.push({name:n.textContent,nodes:[]})
+  else secs.at(-1).nodes.push(n.outerHTML)
+ }
+ const ranked=d.stories.some(s=>s.rank),by=r=>d.stories.filter(s=>s.rank==r)
+ const tops=ranked?[...by('lead'),...by('main')]:d.stories
+ if(ranked&&!tops.length)tops.push(d.stories[0])
+ const topic=s=>esc(s.topic||s.tags[0]||field(d)),quiz=tops.find(s=>s.guess)||d.stories.find(s=>s.guess)
+ const text=s=>{
+  const {text,source}=parts(s),line=miniLine(s)
+  return '<div class="copy">'+text+'</div>'+(source?'<p class="srcline">Source: '+source+'</p>':'')+(line&&s!=tops[0]?line:'')+(line?'<button class="link mono" onclick="openStory('+s.n+')">The story so far ↗</button>':'')
+ }
+ const top=(s,i)=>i?'<article class="part"><div class="row kicker"><span>'+topic(s)+'</span>'+buttonSave(s)+'</div><h3>'+esc(s.name)+'</h3>'+stamp(s)+text(s)+'</article>':
+  '<article><div class="lead"><div class="row kicker"><span>'+(d.kind=='Weekly'?'First this week':'Main story')+' · '+topic(s)+'</span>'+buttonSave(s)+'</div><h3 class="big">'+esc(s.name)+'</h3>'+stamp(s)+miniLine(s)+'</div>'+text(s)+'</article>'
+ const row=s=>'<details class="tap"><summary><span class="name">'+esc(s.name)+'</span></summary>'+stamp(s)+text(s)+buttonSave(s)+'</details>'
+ const section=x=>{
+  const rest=d.stories.filter(s=>s.sec==x.name&&!tops.includes(s)),notes=x.nodes.join('')
+  if(!rest.length&&!notes)return ''
+  if(/^(Pharma|Zotero)/.test(x.name)){folds.unshift('<details class="fold"><summary>'+esc(x.name)+'</summary>'+notes+'</details>');return ''}
+  return '<div class="more">'+(x.name?'<div class="kicker">'+esc(/^What changed/.test(x.name)&&rest.length?'Also in this digest':x.name)+'</div>':'')+rest.map(row).join('')+(notes?'<div class="copy">'+notes+'</div>':'')+'</div>'
+ }
+ const intro=d.kind=='Daily'?secs.shift().nodes.join(''):''
+ const body=secs.map(section).join('')
+ return '<div class="dp whole">'+(intro?'<div class="intro">'+intro+'</div>':'')+tops.map(top).join('')+(quiz?guessBox(quiz):'')+body+'<div class="copy">'+folds.join('')+'</div></div>'
+}
 function openDoc(j){
  const d=docs[j]
  setRoute(d.id)
- showRead('<div class="kicker">'+title(d)+' · '+fullDate(d.date)+'</div><h2>'+esc(d.title)+'</h2><div class="copy">'+d.html+'</div>','<button class="link mono" onclick="reader.close();digestDeck('+j+')">'+icon('cards')+' Digest reel</button>')
+ showRead('<div class="kicker">'+title(d)+' · '+fullDate(d.date)+'</div><h2>'+esc(d.date>=NEW&&d.kind=='Daily'&&d.stories.length?(d.area=='Bio'?'Biology':'AI')+' digest, '+fmt(d.date,{day:'numeric',month:'long'}):d.title)+'</h2>'+(d.date>=NEW?fullDigest(d):'<div class="copy">'+d.html+'</div>'),'<button class="link mono" onclick="reader.close();digestDeck('+j+')">'+icon('cards')+' Digest reel</button>')
 }
 reader.onclick=e=>{if(e.target===reader&&e.clientX<reader.getBoundingClientRect().left)reader.close()}
 // Keep old digest URLs and address individual stories without a server rewrite.
