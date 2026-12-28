@@ -204,6 +204,41 @@ class CommittedDigests(unittest.TestCase):
         self.report([f"{rel(p)}: {why}" for p, why in found if why])
 
 
+class SiteLines(unittest.TestCase):
+    ITEM = "## What changed\n\n- **Head:** Text.\n  Source: [A](https://example.com) (news).\n"
+
+    def test_read_and_never_shown(self):
+        html, blocks, _, site = build.md_to_blocks(
+            self.ITEM + "  Site: lead | why: Because. | thread: a-b = Step = Detail | due: 2027-01-01 = Then"
+                        " | tested: people | guess: How many? = One: 74.3% = Two: 8.3%\n- **Next:** Item.\n")
+        self.assertEqual(site[0]["rank"], "lead")
+        self.assertEqual(site[0]["thread"], {"id": "a-b", "step": "Step", "detail": "Detail"})
+        self.assertEqual(site[0]["due"], {"date": "2027-01-01", "text": "Then"})
+        self.assertEqual(site[0]["guess"]["bars"], [["One", 74.3], ["Two", 8.3]])
+        self.assertEqual(len(blocks), 2)
+        self.assertNotIn("Because", html + "".join(blocks))
+
+    def test_mistakes_are_named(self):
+        for bad in ("leed", "due: 2027-02-30 = Then", "due: soon = Then", "tested: mice", "why:",
+                    "thread: A B = Step", "guess: Q? = One: 5", "guess: Q? = One: 5% = Two: 5 kg", "lead | main"):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                build.md_to_blocks(self.ITEM + f"  Site: {bad}\n")
+
+    def test_a_site_line_outside_an_item_is_refused(self):
+        for text in (self.ITEM + "\n  Site: lead\n", "Site: lead\n", self.ITEM + "Site: lead\n"):
+            with self.subTest(text), self.assertRaises(ValueError):
+                build.md_to_blocks(text)
+
+    def test_one_lead_a_day(self):
+        leads = {}
+        for path in DIGESTS.glob("*/Daily/*.md"):
+            site = build.md_to_blocks(path.read_text(encoding="utf-8"))[3]
+            for line in site.values():
+                if line.get("rank") == "lead":
+                    leads.setdefault(path.stem, []).append(rel(path))
+        self.assertEqual({d: p for d, p in leads.items() if len(p) > 1}, {}, "more than one lead story for a day")
+
+
 class BuiltSite(unittest.TestCase):
     def test_contains_every_digest(self):
         with tempfile.TemporaryDirectory() as tmp:
