@@ -210,9 +210,8 @@ summary:before{content:'+';width:1ch}details[open]>summary:before{content:'–'}
 .guess button{font:var(--mono);border:1px solid;min-height:44px;padding:0 18px}.guess button:hover:not(:disabled){color:#f5a56f}
 .bar{display:grid;grid-template-columns:minmax(90px,170px) 1fr 74px;gap:12px;align-items:center;margin-top:12px;line-height:1.25}
 .bar i{display:block;height:26px;background:#fffbea}.bar.g i{background:none;border:1px dashed}.bar.t i{background:#f5a56f}.guess .bar:last-of-type{margin-bottom:20px}
-.stamp{display:flex;align-items:center;gap:9px;font:var(--mono)}
-.stamp i{display:flex;gap:2px}.stamp i b{width:13px;height:9px;border:1px solid var(--rust)}.stamp i b.on{background:var(--rust)}
-#reader .stamp{margin:-10px 0 22px}.mains .stamp{margin-top:auto;padding-top:14px}.lead .stamp{margin-top:16px}.lead .stamp i b{border-color:#fff2df}.lead .stamp i b.on{background:#fff2df}
+.stamp{display:block;font:var(--mono)}
+#reader .stamp{margin:-10px 0 22px}.mains .stamp{margin-top:auto;padding-top:14px}.lead .stamp{margin-top:16px}
 .srcline{font:14px/1.6 Inter,Arial,sans-serif;color:#5c5a52;margin:18px 0 0}.srcline a{color:#923719}
 .line{list-style:none;margin:18px 0 0;padding:0}
 .line li{display:grid;grid-template-columns:62px 1fr;gap:12px;padding-bottom:22px;position:relative}
@@ -734,8 +733,9 @@ function parts(s){
  const at=h.lastIndexOf('Source: <a')
  return at<0?{text:h,source:''}:{text:h.slice(0,at).trim(),source:h.slice(at+8)}
 }
-const ladder=['tube','cells','animals','people'],testedIn={tube:'In a test tube',microbes:'In microbes',cells:'In cells',animals:'In animals',tissue:'In samples from people',people:'In people',trial:'Trial in people, no results yet'},rung={microbes:'cells',tissue:'people',trial:'people'}
-const stamp=s=>s.tested?'<span class="stamp"><i aria-hidden="true">'+ladder.map(x=>'<b class="'+(x==(rung[s.tested]||s.tested)?'on':'')+'"></b>').join('')+'</i>'+testedIn[s.tested]+'</span>':''
+const testedIn={tube:'in a test tube',microbes:'in microbes',cells:'in cells',animals:'in animals',tissue:'on samples from people',people:'in people'}
+// How far this one study went, in words that need no key.
+const stamp=s=>s.tested?'<span class="stamp">'+(testedIn[s.tested]?'Study done '+testedIn[s.tested]:'Trial in people, no results yet')+'</span>':''
 // Every story in the same thread, oldest first.
 const when=s=>short(s.on||s.doc.date)
 const inThread=s=>s.thread?stories.filter(t=>t.thread&&t.thread.id==s.thread.id).sort((a,b)=>a.doc.date<b.doc.date?-1:a.doc.date>b.doc.date?1:a.i-b.i):[]
