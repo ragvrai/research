@@ -229,6 +229,24 @@ class SiteLines(unittest.TestCase):
             with self.subTest(text), self.assertRaises(ValueError):
                 build.md_to_blocks(text)
 
+    def test_figures(self):
+        site = build.md_to_blocks(self.ITEM + "  Bars: A = 1 = one | *B = 4 = four | Note: Why.\n  Site: brief | label: In numbers | on: 2026-12-27\n")[3][0]
+        self.assertEqual((site["rank"], site["label"], site["on"]), ("brief", "In numbers", "2026-12-27"))
+        self.assertIn("width:25.0%", site["fig"])
+        until = build.figure("Until: 2026-12-28 | Nothing. = 2027-01-01 = Law. | Veto. = 2027-01-03 noon = Override.")
+        self.assertIn("width:71.4%", until)
+        self.assertIn("width:92.9%", until)
+        self.assertIn("<td>b</td>", build.figure("Compare: One = Two | Row = a = b | Next = c = d"))
+        for bad in ("Bars: A = 1 = one", "Bars: A = x = one | B = 2 = two", "Compare: One = Two | Row = a | Next = b",
+                    "Until: 2026-12-28 | A = 2026-12-20 = b | C = 2026-12-29 = d"):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                build.figure(bad)
+
+    def test_deep_story(self):
+        deep = build.deep_story("### Who\n\n- **Ann:** Yes.\n- **Bo:** No.\n\n### If someone asks: why?\n\nBecause.\n\n### After\n\nText.\n")
+        self.assertIn("<dl><div><dt>Ann</dt><dd>Yes.</dd></div>", deep)
+        self.assertRegex(deep, r'(?s)<aside class="ask">.*Because\.</p>\s*</aside><h3>After</h3>')
+
     def test_one_lead_a_day(self):
         leads = {}
         for path in DIGESTS.glob("*/Daily/*.md"):

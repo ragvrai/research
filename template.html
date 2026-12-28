@@ -235,6 +235,18 @@ summary:before{content:'+';width:1ch}details[open]>summary:before{content:'–'}
 .whole .tap{border-top:1px solid var(--line)}.whole .tap:last-of-type{border-bottom:1px solid var(--line)}.whole .tap[open]{padding-bottom:18px}
 .whole .tap summary{display:grid;grid-template-columns:1fr 20px;padding:10px 0}.whole .tap summary:before{order:1;width:auto;font:22px/1 Mono,monospace;text-align:right}
 .whole .tap .name{font:23px/1.18 var(--serif);letter-spacing:-.025em;text-wrap:pretty}.whole .tap summary:hover .name{color:var(--rust)}.whole .more .copy{margin-top:16px}
+.copy figure{margin:14px 0 24px}.copy figcaption{font-size:14px;line-height:1.5;color:#5c5a52;margin-top:12px}
+#reader .deep h3{border:0;padding:0;font:25px/1.15 var(--serif)!important;letter-spacing:-.03em;margin:30px 0 8px!important}#reader .deep>h3:first-child{margin-top:0!important}
+.cal{display:grid;grid-template-columns:repeat(var(--n),1fr);align-items:end;border-bottom:1px solid var(--ink)}.cal span{font:13px/1.3 Mono,monospace;border-left:1px solid var(--line);padding:0 0 6px 5px}
+.opt{padding-top:12px}.opt i{display:block;height:16px;background:var(--rust)}.opt+.opt i{background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 6px);border:1px solid}.copy .opt p{margin:7px 0 6px;font-size:16px;line-height:1.45}
+.copy dl{margin:0}.copy dl div{display:grid;grid-template-columns:120px 1fr;gap:4px 14px;border-top:1px solid var(--line);padding:12px 0}.copy dl div:last-child{border-bottom:1px solid var(--line)}.copy dt{font:22px/1.2 var(--serif);letter-spacing:-.025em}.copy dd{margin:0;font-size:16px;line-height:1.5}
+.copy .ask{background:#353c86;color:#fffbea;padding:clamp(18px,3vw,32px);margin:32px 0}.copy .ask .kicker,.copy .ask a{color:inherit}#reader .deep .ask h3{font:clamp(28px,3.4vw,38px)/1.05 var(--serif)!important;margin:8px 0 12px!important}.copy .ask p:last-child{margin:0}
+.copy .fix{border-left:3px solid var(--rust);padding-left:14px;font-size:16px;line-height:1.5}
+.compare{overflow-x:auto}.compare table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.4}.compare :is(th,td){text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);font-weight:400}.compare thead :is(th,td){font:12px/1.4 Mono,monospace;border-color:var(--ink)}.compare tbody th{color:#5c5a52;min-width:88px;overflow-wrap:normal}
+.barlist div{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:2px 12px;padding:7px 0;font-size:15px}.barlist i{display:block;height:24px;background:#cfcbbf}.barlist b{grid-column:2;font:13px/1.3 Mono,monospace}.barlist .hot i{background:var(--rust)}.barlist .hot :is(span,b){font-weight:bold}
+.whole .brief{padding:12px 0 14px}.whole .brief .copy{margin-top:4px;font-size:16px;line-height:1.55}.whole .brief .copy p{margin:0}.whole .brief .srcline{margin-top:6px}
+.read{border:1px solid var(--ink);padding:clamp(18px,3vw,28px);margin-top:36px}.copy.read ul{list-style:none;margin:0;padding:0}.copy.read li{margin:0}.copy.read strong{display:block;font:clamp(28px,3.4vw,36px)/1.08 var(--serif);letter-spacing:-.04em;margin:8px 0 10px}
+@media(max-width:680px){.copy dl div{grid-template-columns:1fr}.compare table{font-size:14px}}
 #mast .start{margin-inline:9px;min-height:28px;vertical-align:bottom}
 @media(max-width:680px){.mini{grid-auto-flow:row;gap:0}.mini li,.mini .on{display:grid;grid-template-columns:66px 1fr;align-items:baseline;padding:8px 0}.briefs ul{columns:1}.mains{grid-template-columns:1fr}.navlinks{gap:11px}.bar{grid-template-columns:92px 1fr 62px;font-size:14px}.dates li{grid-template-columns:78px 1fr}.dates .on{font-size:25px}}
 /* The headlines occupy the gaps between photographs. */
@@ -372,7 +384,7 @@ const stories=docs.flatMap((d,j)=>{
  d.pic=d.stories[0]?.pic??2
  return d.stories.map(s=>{
  s.n=serial++;s.doc=d;s.body=tpl.content.querySelector('[data-i="'+s.i+'"]').innerHTML
- s.key=d.id+'/'+s.i;s.term=(s.name+' '+s.raw+' '+s.tags.join(' ')+' '+s.kicker).toLowerCase()
+ s.key=d.id+'/'+s.i;s.term=(s.name+' '+s.raw+' '+s.tags.join(' ')+' '+s.kicker+' '+(s.deep||'').replace(/<[^>]+>/g,' ')).toLowerCase()
  return s})
 })
 const dates=[...new Set(docs.map(d=>d.date))]
@@ -725,6 +737,7 @@ function parts(s){
 const ladder=['tube','cells','animals','people'],testedIn={tube:'In a test tube',microbes:'In microbes',cells:'In cells',animals:'In animals',tissue:'In samples from people',people:'In people',trial:'Trial in people, no results yet'},rung={microbes:'cells',tissue:'people',trial:'people'}
 const stamp=s=>s.tested?'<span class="stamp"><i aria-hidden="true">'+ladder.map(x=>'<b class="'+(x==(rung[s.tested]||s.tested)?'on':'')+'"></b>').join('')+'</i>'+testedIn[s.tested]+'</span>':''
 // Every story in the same thread, oldest first.
+const when=s=>short(s.on||s.doc.date)
 const inThread=s=>s.thread?stories.filter(t=>t.thread&&t.thread.id==s.thread.id).sort((a,b)=>a.doc.date<b.doc.date?-1:a.doc.date>b.doc.date?1:a.i-b.i):[]
 // What the thread's newest story, up to this one, says comes next.
 function nextUp(list){const t=list.filter(t=>t.due).at(-1);return t&&t.due.date>list.at(-1).doc.date?t.due:null}
@@ -733,14 +746,14 @@ function timeline(s){
  if(list.length+(due?1:0)<2)return ''
  return '<div class="under"><div class="kicker">The story so far</div><ol class="line">'+list.map(t=>{
   const inner='<b>'+esc(t.thread.step)+'</b>'+esc(t.thread.detail)
-  return '<li'+(t==s?' class="now"':'')+'><span class="when">'+short(t.doc.date)+'</span>'+(t==s?'<div class="what">'+inner+(t.thread.detail?' ':'')+'You are here.</div>':'<button class="what" onclick="openStory('+t.n+')">'+inner+'</button>')+'</li>'
+  return '<li'+(t==s?' class="now"':'')+'><span class="when">'+when(t)+'</span>'+(t==s?'<div class="what">'+inner+(t.thread.detail?' ':'')+'You are here.</div>':'<button class="what" onclick="openStory('+t.n+')">'+inner+'</button>')+'</li>'
  }).join('')+(due?'<li class="next"><span class="when">'+short(due.date)+'</span><div class="what"><b>'+esc(due.text)+'</b>Still to come when this was written.</div></li>':'')+'</ol></div>'
 }
 function miniLine(s){
  const list=inThread(s).filter(t=>t.doc.date<=s.doc.date&&(t.doc.date<s.doc.date||t.i<=s.i))
  if(list.length<2)return ''
  const due=nextUp(list)
- return '<ol class="mini">'+list.slice(-4).map(t=>'<li'+(t==s?' class="on"':'')+'><span>'+short(t.doc.date)+'</span>'+esc(t.thread.step)+'</li>').join('')+(due?'<li><span>'+short(due.date)+'</span>'+esc(due.text)+'</li>':'')+'</ol>'
+ return '<ol class="mini">'+list.slice(-4).map(t=>'<li'+(t==s?' class="on"':'')+'><span>'+when(t)+'</span>'+esc(t.thread.step)+'</li>').join('')+(due?'<li><span>'+short(due.date)+'</span>'+esc(due.text)+'</li>':'')+'</ol>'
 }
 const guessed={},opened=new Set()
 const guessTop=g=>g.unit=='%'?100:Math.ceil(Math.max(...g.bars.map(b=>b[1]))*1.6)
@@ -941,7 +954,7 @@ function openStory(n){
  setRoute(s.key)
  const {text,source}=parts(s),line=timeline(s)
  const sources=!source&&s.src.length?'<div class="origins flex">'+s.src.map(a=>'<a rel="noopener noreferrer" href="'+esc(a[1])+'" target="_blank">'+esc(a[0])+' ↗</a>').join('')+'</div>':''
- showRead(art(s.pic)+'<div class="kicker">'+title(d)+' · '+fullDate(d.date)+' · '+esc(s.sec||s.tags[0]||'Story')+'</div><h2>'+esc(s.name)+'</h2>'+stamp(s)+'<div class="copy">'+text+'</div>'+(source?'<p class="srcline">Source: '+source+'</p>':'')+sources+line+'<div class="row under"><button class="link mono" onclick="openDoc('+d.j+')">Full digest ↗</button><button class="link mono" onclick="jumpTo(\''+d.date+'\')">All of '+short(d.date)+' ↓</button></div>'+(!line&&rel.length?'<div class="under"><div class="kicker">Related reading</div>'+rel.slice(0,3).map(t=>storyRow(t,true)).join('')+'</div>':''),'<button class="link mono" onclick="startDeck('+n+')">'+icon('cards')+' Related cards</button>'+buttonSave(s))
+ showRead(art(s.pic)+'<div class="kicker">'+title(d)+' · '+fullDate(d.date)+' · '+esc(s.sec||s.tags[0]||'Story')+'</div><h2>'+esc(s.name)+'</h2>'+stamp(s)+'<div class="copy">'+(s.deep||text)+(s.fig||'')+'</div>'+(source?'<p class="srcline">Source: '+source+'</p>':'')+sources+line+'<div class="row under"><button class="link mono" onclick="openDoc('+d.j+')">Full digest ↗</button><button class="link mono" onclick="jumpTo(\''+d.date+'\')">All of '+short(d.date)+' ↓</button></div>'+(!line&&rel.length?'<div class="under"><div class="kicker">Related reading</div>'+rel.slice(0,3).map(t=>storyRow(t,true)).join('')+'</div>':''),'<button class="link mono" onclick="startDeck('+n+')">'+icon('cards')+' Related cards</button>'+buttonSave(s))
 }
 // A whole digest in ranked order: main story, other ranked stories, then the rest by section
 // as headlines that open in place. Text that is not a story stays in its section.
@@ -957,21 +970,23 @@ function fullDigest(d){
   else secs.at(-1).nodes.push(n.outerHTML)
  }
  const ranked=d.stories.some(s=>s.rank),by=r=>d.stories.filter(s=>s.rank==r)
- const tops=ranked?[...by('lead'),...by('main')]:d.stories
+ const tops=ranked?[...by('lead'),...by('main'),...d.stories.filter(s=>s.label&&s.rank!='lead'&&s.rank!='main')]:d.stories
  if(ranked&&!tops.length)tops.push(d.stories[0])
  const topic=s=>esc(s.topic||s.tags[0]||field(d)),quiz=tops.find(s=>s.guess)||d.stories.find(s=>s.guess)
  const text=s=>{
   const {text,source}=parts(s),line=miniLine(s)
-  return '<div class="copy">'+text+'</div>'+(source?'<p class="srcline">Source: '+source+'</p>':'')+(line&&s!=tops[0]?line:'')+(line?'<button class="link mono" onclick="openStory('+s.n+')">The story so far ↗</button>':'')
+  return '<div class="copy">'+(s.deep||text)+(s.fig||'')+'</div>'+(source?'<p class="srcline">Source: '+source+'</p>':'')+(line&&s!=tops[0]?line:'')+(line?'<button class="link mono" onclick="openStory('+s.n+')">The story so far ↗</button>':'')
  }
- const top=(s,i)=>i?'<article class="part"><div class="row kicker"><span>'+topic(s)+'</span>'+buttonSave(s)+'</div><h3>'+esc(s.name)+'</h3>'+stamp(s)+text(s)+'</article>':
+ const top=(s,i)=>i?'<article class="part"><div class="row kicker"><span>'+(s.label?esc(s.label)+' · ':'')+topic(s)+'</span>'+buttonSave(s)+'</div><h3>'+esc(s.name)+'</h3>'+stamp(s)+text(s)+'</article>':
   '<article><div class="lead"><div class="row kicker"><span>'+(d.kind=='Weekly'?'First this week':'Main story')+' · '+topic(s)+'</span>'+buttonSave(s)+'</div><h3 class="big">'+esc(s.name)+'</h3>'+stamp(s)+miniLine(s)+'</div>'+text(s)+'</article>'
- const row=s=>'<details class="tap"><summary><span class="name">'+esc(s.name)+'</span></summary>'+stamp(s)+text(s)+buttonSave(s)+'</details>'
+ // A story of a line or two is shown whole. A longer one opens in place.
+ const row=s=>s.body.replace(/<[^>]+>/g,'').length<460&&!s.fig?'<div class="tap brief"><div class="row"><span class="name">'+esc(s.name)+'</span>'+buttonSave(s)+'</div>'+stamp(s)+text(s)+'</div>':'<details class="tap"><summary><span class="name">'+esc(s.name)+'</span></summary>'+stamp(s)+text(s)+buttonSave(s)+'</details>'
  const section=x=>{
   const rest=d.stories.filter(s=>s.sec==x.name&&!tops.includes(s)),notes=x.nodes.join('')
   if(!rest.length&&!notes)return ''
+  if(/^Worth reading/.test(x.name))return '<aside class="read copy"><div class="kicker">'+esc(x.name)+'</div>'+notes+'</aside>'
   if(/^(Pharma|Zotero)/.test(x.name)){folds.unshift('<details class="fold"><summary>'+esc(x.name)+'</summary>'+notes+'</details>');return ''}
-  return '<div class="more">'+(x.name?'<div class="kicker">'+esc(/^What changed/.test(x.name)&&rest.length?'Also in this digest':x.name)+'</div>':'')+rest.map(row).join('')+(notes?'<div class="copy">'+notes+'</div>':'')+'</div>'
+  return '<div class="more">'+(x.name?'<div class="kicker">'+esc(/^What changed/.test(x.name)&&rest.length?'In brief':x.name)+'</div>':'')+rest.map(row).join('')+(notes?'<div class="copy">'+notes+'</div>':'')+'</div>'
  }
  const intro=d.kind=='Daily'?secs.shift().nodes.join(''):''
  const body=secs.map(section).join('')

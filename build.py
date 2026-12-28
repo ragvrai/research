@@ -20,7 +20,7 @@ SRC = ROOT / "digests"
 OUT = ROOT / "_site"
 HIDDEN_SECTIONS = ("Jobs",)
 # Housekeeping sections: shown, but not used for topic tags.
-UNTAGGED_SECTIONS = ("Dropped", "Zotero", "Pharma", "Not", "Sources", "Quality")
+UNTAGGED_SECTIONS = ("Dropped", "Zotero", "Pharma", "Not", "Sources", "Quality", "Worth reading in full")
 # Housekeeping sections that start closed in the full digest.
 FOLDED_SECTIONS = ("Dropped", "Zotero", "Sources", "Quality")
 # Items that are not stories: "nothing today" notes and the weekly's summary lines.
@@ -77,8 +77,10 @@ def site_line(text):
         vals = [v.strip() for v in val.split(" = ")]
         if part in RANKS:
             key, new = "rank", part
-        elif key == "why" and val:
+        elif key in ("why", "label") and val:
             new = val
+        elif key == "on" and val:
+            new = datetime.date.fromisoformat(val).isoformat()
         elif key == "tested" and val in TESTED:
             new = val
         elif key == "thread" and len(vals) in (2, 3) and all(vals) and re.fullmatch(r"[a-z0-9-]+", vals[0]):
@@ -99,9 +101,69 @@ def site_line(text):
     return out
 
 
+FIGURES = ("Bars:", "Compare:", "Until:")
+
+
+def figure(line):
+    """Draw one figure line. Parts are split by " | " and the pieces inside by " = ".
+    Bars: Nvidia = 101 = $101,000 | *Oracle = 420 = over $420,000 | Note: text
+    Compare: First column = Second column | Row = cell = cell
+    Until: 2026-12-28 | He does nothing. = 2027-01-01 = It becomes law. | Note: text"""
+    kind, _, rest = line.partition(":")
+    rows = [[c.strip() for c in part.split(" = ")] for part in rest.split(" | ")]
+    note = ""
+    if len(rows[-1]) == 1 and rows[-1][0].startswith("Note:"):
+        note = f"<figcaption>{inline(rows.pop()[0][5:].strip())}</figcaption>"
+    width = {"Bars": 3, "Until": 3}.get(kind, len(rows[0]) + 1)
+    data = rows if kind == "Bars" else rows[1:]
+    if len(data) < 2 or any(len(r) != width or not all(r) for r in data) or (kind == "Until" and len(rows[0]) != 1):
+        raise ValueError(f"cannot read {line[:60]!r}")
+    if kind == "Bars":
+        top = max(float(r[1]) for r in rows)
+        return '<figure class="barlist">' + "".join(
+            f'<div{" class=hot" if n[0] == "*" else ""}><span>{inline(n.lstrip("*"))}</span>'
+            f'<i style="width:{float(v) / top * 100:.1f}%"></i><b>{inline(shown)}</b></div>'
+            for n, v, shown in rows) + note + "</figure>"
+    if kind == "Compare":
+        head = "".join(f'<th scope="col">{inline(c)}</th>' for c in rows[0])
+        return '<figure class="compare"><table><thead><tr><td></td>' + head + "</tr></thead><tbody>" + "".join(
+            f'<tr><th scope="row">{inline(r[0])}</th>' + "".join(f"<td>{inline(c)}</td>" for c in r[1:]) + "</tr>"
+            for r in data) + "</tbody></table>" + note + "</figure>"
+    # Until: one bar per outcome over the days from the first date to the last. "noon" stops halfway through a day.
+    start = datetime.date.fromisoformat(rows[0][0])
+    ends = [(datetime.date.fromisoformat(r[1].split()[0]) - start).days + (.5 if r[1].endswith(" noon") else 1)
+            for r in data]
+    days = [start + datetime.timedelta(i) for i in range(int(max(ends) + .5))]
+    if min(ends) <= 0 or len(days) > 14:
+        raise ValueError("Until: needs dates after the first one, at most 14 days in all")
+    cal = "".join(f'<span>{d.day}{"<br>" + d.strftime("%b") if i == 0 or d.day == 1 else ""}</span>'
+                  for i, d in enumerate(days))
+    return (f'<figure class="until"><div class="cal" aria-hidden="true" style="--n:{len(days)}">{cal}</div>' + "".join(
+        f'<div class="opt"><i style="width:{e / len(days) * 100:.1f}%"></i><p><b>{inline(r[0])}</b> {inline(r[2])}</p></div>'
+        for r, e in zip(data, ends)) + note + "</figure>")
+
+
+def deep_story(text):
+    """The main story told in full: Markdown with ### headings and figure lines."""
+    body = re.sub(r' data-i="\d+"', "", md_to_blocks(text)[0])
+    out = []
+    for part in re.split(r"(?=<h3>)", body):
+        ask = re.match(r"<h3>If someone asks: (.*?)</h3>(.*)", part, re.S)
+        if ask:  # everything up to the next heading goes in the box
+            q = ask[1][0].upper() + ask[1][1:]
+            part = f'<aside class="ask"><div class="kicker">If someone asks</div><h3>{q}</h3>{ask[2]}</aside>'
+        else:  # a list where every item starts with "**Name:**" lines the names up
+            part = re.sub(r"<ul>\n((?:<li><strong>[^<]+:</strong>.*</li>\n)+)</ul>", lambda m: "<dl>" + re.sub(
+                r"<li><strong>([^<]+):</strong>\s*(.*)</li>", r"<div><dt>\1</dt><dd>\2</dd></div>", m[1]) + "</dl>", part)
+        out.append(part)
+    return '<div class="deep">' + "".join(out).replace(
+        "<p><strong>Changed since", '<p class="fix"><strong>Changed since') + "</div>"
+
+
 def md_to_blocks(body):
     """Return (html, plain_text_blocks, sections, site_lines). Each list item /
-    paragraph is a block with data-i so the page can highlight matches item by item."""
+    paragraph is a block with data-i so the page can highlight matches item by item.
+    A figure under an item is kept as "fig" in its site line."""
     out, blocks, para, lst = [], [], [], None
     sections, cur, site = [], "", {}
     hide = fold = False
@@ -154,9 +216,17 @@ def md_to_blocks(body):
         if not line.strip():
             flush_para(); close_list(); continue
         if lst and raw.startswith("  ") and line.strip().startswith("Site:"):
-            if len(blocks) - 1 in site:
+            item = site.setdefault(len(blocks) - 1, {})
+            if set(item) - {"fig"}:
                 raise ValueError("an item has two Site: lines")
-            site[len(blocks) - 1] = site_line(line.strip()[5:])
+            item.update(site_line(line.strip()[5:]))
+            continue
+        if line.strip().startswith(FIGURES):
+            if lst and raw.startswith("  "):
+                item = site.setdefault(len(blocks) - 1, {})
+                item["fig"] = item.get("fig", "") + figure(line.strip())
+            else:
+                flush_para(); close_list(); out.append(figure(line.strip()))
             continue
         if line.strip().startswith("Site:"):
             raise ValueError("a Site: line must be indented under a list item, with no blank line before it")
@@ -202,8 +272,17 @@ def parse(path, area, kind):
         text = text[fm.end():]
     t = re.search(r"^#\s+(.*)", text, re.M)
     title = meta.get("title") or (t.group(1).strip() if t else path.stem)
+    # The main story in full. It is drawn in place of the lead item's short text.
+    deep = re.search(r"^## Deep story[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if deep:
+        text = text[:deep.start()] + text[deep.end():]
     try:
         body_html, blocks, sections, site = md_to_blocks(text)
+        if deep:
+            lead = [s for s in site.values() if s.get("rank") == "lead"]
+            if len(lead) != 1:
+                raise ValueError("a Deep story needs one item with Site: lead")
+            lead[0]["deep"] = deep_story(deep[1])
     except ValueError as e:
         sys.exit(f"{path.name} ({area} {kind}): {e}")
 
