@@ -47,5 +47,9 @@ split by ` | `, and the pieces inside a part by ` = `:
 
 `build.py` stops with the file name if a line cannot be read.
 
+The full digest page uses the same ranks: `lead` and `main` print in full, `brief`
+and `more` are headlines that open in place under their section. Weekly digests
+need no `Site:` lines and print every item in full.
+
 To correct a published digest, edit it in `digests/`, then follow steps 3 to 5.
 Never add a Jobs section here by hand: the repository is public.
