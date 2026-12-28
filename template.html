@@ -119,7 +119,7 @@ dialog::backdrop{background:#1c1b17aa;backdrop-filter:blur(5px)}
 #reader{width:min(800px,100%);height:100dvh;max-height:100dvh;max-width:100%;overflow-y:auto;overscroll-behavior:contain;margin-right:0}
 #reader header{position:sticky;top:0;padding:10px clamp(17px,4vw,52px);background:var(--paper);border-bottom:1px solid var(--line);z-index:2}
 #reader section{padding:clamp(20px,4vw,52px);overflow-wrap:anywhere}
-#reader .photo{height:clamp(170px,26svh,300px);width:100%;margin:0 0 30px}
+#article>.photo{height:clamp(170px,26svh,300px);width:100%;margin:0 0 30px}
 #reader h2{font-size:clamp(36px,4vw,60px);margin:12px 0 24px}
 #reader .copy{font:17px/1.7 Inter,Arial,sans-serif;letter-spacing:-.018em}
 .copy a{color:#923719;text-decoration-thickness:1px}
@@ -177,10 +177,57 @@ dialog::backdrop{background:#1c1b17aa;backdrop-filter:blur(5px)}
  #sheetGrid{grid-template-columns:repeat(4,1fr);aspect-ratio:1.5}
  #sheetLabel{min-height:100px;padding-inline:16px}#sheet .dialogHeader{flex-wrap:wrap}
  #reader .copy{font-size:16px}#reader .jump .name{font-size:21px}
- #reader .photo{height:185px}
+ #article>.photo{height:185px}
 }
 @media(max-width:365px){#home span,.tiny{display:none}#tabs{gap:7px}.tabs{gap:9px}.navlinks{gap:10px}.postcard h2{font-size:24px}.postcard.long h2{font-size:21px}.dayhead .mono{font-size:10px}#archive h2{font-size:37px}#legend{gap:5px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Day page: one lead, a few main stories, then one-liners. */
+.dp button{text-align:left}.dp .kicker{color:#5c5a52}
+.lead{background:#ae2f20;color:#fff2df;padding:clamp(18px,3vw,40px)}
+.dp .lead .kicker{color:inherit}
+.lead .go{display:block;width:100%}.lead button:hover:not(:disabled){color:#fff}
+.lead .go:hover .big{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.12em}
+.lead .big{display:block;font:clamp(35px,4.7vw,78px)/1.02 var(--serif);letter-spacing:-.045em;max-width:17ch;margin:12px 0 14px;text-wrap:pretty}
+.lead .why{display:block;font-size:17px;line-height:1.5;max-width:56ch}
+.mini{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px}
+.mini li{border-top:1px solid #fff2df99;padding-top:9px;font-size:15px;line-height:1.3}
+.mini span{display:block;font:12px/1.7 Mono,monospace}.mini .on{border-top:4px solid;padding-top:6px;font-weight:bold}
+.mains{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px 28px;padding:24px 0;border-bottom:1px solid var(--line)}
+.mains .name{display:block;font:clamp(25px,2vw,34px)/1.08 var(--serif);letter-spacing:-.035em;margin:7px 0 9px;text-wrap:pretty}
+.mains .why{display:block;line-height:1.5}.dp .go:hover .name{color:var(--rust)}
+.mains article{display:flex;flex-direction:column}.mains .kicker{display:flex;justify-content:space-between;align-items:center;min-height:32px}
+.briefs{padding-top:18px}.briefs ul{list-style:none;margin:4px 0 0;padding:0;columns:2;column-gap:36px}
+.briefs li{break-inside:avoid;display:grid;grid-template-columns:1fr 32px;align-items:center;gap:8px}
+.briefs .name{display:block;padding:8px 0;font:21px/1.15 var(--serif);letter-spacing:-.025em;text-wrap:pretty}
+.briefs .like,.mains .like,.lead .like{width:32px;height:32px;display:grid;place-items:center;flex:none}
+.briefs details{margin-top:10px}summary{cursor:pointer;font:var(--mono);min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}summary::-webkit-details-marker{display:none}
+summary:before{content:'+';width:1ch}details[open]>summary:before{content:'–'}summary:hover{color:var(--rust)}
+.fulls{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:14px;border-top:1px solid var(--line);padding-top:6px}.fulls button{font:var(--mono);min-height:40px}
+.guess{background:#353c86;color:#fffbea;padding:clamp(18px,3vw,36px);margin-top:24px}.dp .guess .kicker{color:inherit}
+.guess h4{font-size:clamp(25px,2.6vw,40px);max-width:26ch;margin:8px 0 0;text-wrap:pretty}
+.guess output{display:block;font:60px/1 var(--serif);letter-spacing:-.05em;margin-top:18px}
+.guess input{width:100%;height:44px;margin:6px 0 8px;accent-color:#f5a56f}
+.guess button{font:var(--mono);border:1px solid;min-height:44px;padding:0 18px}.guess button:hover:not(:disabled){color:#f5a56f}
+.bar{display:grid;grid-template-columns:minmax(90px,170px) 1fr 74px;gap:12px;align-items:center;margin-top:12px;line-height:1.25}
+.bar i{display:block;height:26px;background:#fffbea}.bar.g i{background:none;border:1px dashed}.bar.t i{background:#f5a56f}.guess .bar:last-of-type{margin-bottom:20px}
+.stamp{display:flex;align-items:center;gap:9px;font:var(--mono)}
+.stamp i{display:flex;gap:2px}.stamp i b{width:13px;height:9px;border:1px solid var(--rust)}.stamp i b.on{background:var(--rust)}
+#reader .stamp{margin:-10px 0 22px}.mains .stamp{margin-top:auto;padding-top:14px}.lead .stamp{margin-top:16px}.lead .stamp i b{border-color:#fff2df}.lead .stamp i b.on{background:#fff2df}
+.srcline{font:14px/1.6 Inter,Arial,sans-serif;color:#5c5a52;margin:18px 0 0}.srcline a{color:#923719}
+.line{list-style:none;margin:18px 0 0;padding:0}
+.line li{display:grid;grid-template-columns:62px 1fr;gap:12px;padding-bottom:22px;position:relative}
+.line li:before{content:"";position:absolute;left:74px;top:12px;bottom:-6px;width:1px;background:var(--ink)}.line li:last-child:before{display:none}
+.line .when{font:12px/1.9 Mono,monospace}
+.line .what{position:relative;padding-left:24px;text-align:left;font-size:15px}
+.line .what:before{content:"";position:absolute;left:-4px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--paper);border:1px solid var(--ink)}
+.line .now .what:before{background:var(--rust);border-color:var(--rust)}.line .next .what:before{border-style:dashed}
+.line b{display:block;font:24px/1.12 var(--serif);letter-spacing:-.03em;margin-bottom:3px}.line button:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.12em}
+.dates{list-style:none;margin:0 0 34px;padding:0}.dates li{display:grid;grid-template-columns:104px 1fr;gap:4px 16px;padding:14px 0;border-top:1px solid var(--line)}
+.dates .on{font:29px/1 var(--serif);letter-spacing:-.04em}.dates button{text-align:left;font-size:16px;line-height:1.45}.dates button:hover{text-decoration:underline}
+.dates .left{grid-column:2;font:12px/1.5 Mono,monospace;color:#5c5a52}
+.copy .fold{border-top:1px solid var(--line);margin-top:22px}.copy .fold+.fold{margin-top:0}.copy .fold[open]{padding-bottom:12px}.copy .fold li{font-size:15px;line-height:1.6}
+#mast .start{margin-inline:9px;min-height:28px;vertical-align:bottom}
+@media(max-width:680px){.mini{grid-auto-flow:row;gap:0}.mini li,.mini .on{display:grid;grid-template-columns:66px 1fr;align-items:baseline;padding:8px 0}.briefs ul{columns:1}.mains{grid-template-columns:1fr}.navlinks{gap:11px}.bar{grid-template-columns:92px 1fr 62px;font-size:14px}.dates li{grid-template-columns:78px 1fr}.dates .on{font-size:25px}}
 /* The headlines occupy the gaps between photographs. */
 #orbit{position:absolute;inset:0;display:grid;grid-template:repeat(5,1fr)/repeat(7,1fr);gap:var(--gap);pointer-events:none;z-index:2}
 #board{--leaf:clamp(15px,min(1.43vw,2.36svh),28px);--label:clamp(9px,.77vw,13px)}
@@ -224,7 +271,7 @@ dialog::backdrop{background:#1c1b17aa;backdrop-filter:blur(5px)}
 <nav aria-label="Browse">
 <button id="home" aria-label="Research Digests, home" aria-pressed="false"><svg id="mark" viewBox="-22 -22 44 44" aria-hidden="true"></svg><span>RD</span></button>
 <span class="location"><span class="bullet"></span>Toronto, <span id="clock"></span></span>
-<div class="navlinks"><button onclick="indexView()">By day</button><button onclick="startDeck(0)">Cards</button><button onclick="savedOnly()">Saved<span id="count"></span></button></div>
+<div class="navlinks"><button onclick="indexView()">By day</button><button onclick="startDeck(0)">Cards</button><button onclick="openDates()">Dates</button><button onclick="savedOnly()">Saved<span id="count"></span></button></div>
 <button class="link navright" aria-label="Search" onclick="searchNow()"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg><span>Search</span></button>
 </nav>
 <div id="board">
@@ -233,7 +280,7 @@ dialog::backdrop{background:#1c1b17aa;backdrop-filter:blur(5px)}
 <div id="centre">
 <div id="mast"><div class="caption">Biology &amp; Artificial Intelligence</div>
 <h1>Research <i>Digests</i></h1>
-<button class="start" onclick="startDeck(0)"><span data-icon="cards"></span>Explore cards <span>↗</span></button></div>
+<button class="start" id="today" onclick="jumpTo(dates[0])"></button><button class="start" onclick="startDeck(0)"><span data-icon="cards"></span>Explore cards <span>↗</span></button></div>
 <div id="focus" hidden><div class="caption"></div><h2></h2></div>
 </div></div>
 <div class="foot">
@@ -254,7 +301,7 @@ dialog::backdrop{background:#1c1b17aa;backdrop-filter:blur(5px)}
 <div id="days"></div>
 <div class="row end"><span>Raghav Raisurana</span><span class="wide"></span><button class="link" onclick="topOfPage()">Back to the grid ↑</button></div>
 </main>
-<dialog id="sheet" class="full" aria-label="Contact sheet"><header class="dialogHeader mono"><span>Contact sheet</span><span class="wide">16 images　/　16 stories</span><button class="close" onclick="this.closest('dialog').close()">Close ×</button></header><div id="sheetGrid"></div><div id="sheetLabel">Pick an image to explore related stories.</div></dialog>
+<dialog id="sheet" class="full" aria-label="Contact sheet"><header class="dialogHeader mono"><span>Contact sheet</span><span class="wide">16 images　/　16 stories</span><button class="close" onclick="this.closest('dialog').close()">Close ×</button></header><div id="sheetGrid"></div><div id="sheetLabel">Pick an image to read its story.</div></dialog>
 <dialog class="full" id="deck" aria-label="Flashcards">
 <header class="dialogHeader mono"><span class="wide">Research Digests</span><div class="flex tabs"><button onclick="switchDeck('related')">Related</button><button onclick="switchDeck('all')">All stories</button><button onclick="switchDeck('issues')">Digests</button></div><button class="close" onclick="deck.close()">Close ×</button></header>
 <div id="deckTitle" class="caption" aria-live="polite"></div>
@@ -276,6 +323,9 @@ const illustrations=[
  [/chip|gpu|nvidia|tsmc|semiconductor/i,11],[/power|energ|electric/i,7],
  [/export|china|import/i,13],[/data.centre|data.center/i,3],
  [/model|training|inference/i,10],[/funding|capex|money/i,15]]
+const topicPics={'Diabetes & obesity':[4,8,14,6],'Gene editing':[2,12,14],'Epigenetics':[6,12,14],'Cell therapy':[6,2,0],'Immunology':[12,6,4],'Oncology':[6,14,12],'Blood disorders':[0],'Heart & kidney':[0,8,12],'Drug delivery':[8,4],'Approvals & regulation':[8,4,12],
+ 'Frontier models':[10,9,5,15],'Chips & Nvidia':[11,1,5],'Capex & money':[3,9,15],'Power & data centres':[7,3,15],'Export controls':[13,1,11],'Copyright & data':[12,9,5]}
+const used={}
 function prepare(d,s){
  const key=d.id+'/'+s.i,raw=d.blocks[s.i]||s.head||d.title
  const entry=curated[key]
@@ -286,11 +336,13 @@ function prepare(d,s){
   const headline=(s.head||raw).trim().replace(/\s+/g,' ')
   const lead=headline.split(/(?<=[.!?]) (?=[A-Z])/)[0]
   s.name=lead.length>74?lead.slice(0,71).replace(/\s+\S*$/,'')+'…':lead
-  const match=illustrations.find(([re])=>re.test(headline+' '+s.tags.join(' ')))
-  s.pic=match?match[1]:(d.area==='Bio'?14:9)
+  // Of the pictures that fit the headline or its topic, take the least used one.
+  const fits=illustrations.filter(([re])=>re.test(headline)).map(x=>x[1])
+  const near=(topicPics[s.tags[0]]||(d.area==='Bio'?[14,2,12,6]:[9,5,10,15])).filter(n=>!fits.includes(n))
+  s.pic=[...fits,...near].reduce((a,b)=>(used[b]||0)<(used[a]||0)?b:a)
  }
 }
-docs.forEach(d=>d.stories.forEach(s=>prepare(d,s)))
+docs.slice().reverse().forEach(d=>d.stories.forEach(s=>{prepare(d,s);used[s.pic]=(used[s.pic]||0)+1}))
 let serial=0
 const fmt=(ds,options)=>new Date(ds+'T12:00:00').toLocaleDateString('en-GB',options)
 const fullDate=ds=>fmt(ds,{day:'numeric',month:'short',year:'numeric'})
@@ -320,19 +372,22 @@ const title=d=>d.kind=='Weekly'?'AI weekly':field(d)+' daily'
 const pool=Array.from({length:16},(_,i)=>i)
 const rangeText=fullDate(dates.at(-1))+' – '+fullDate(dates[0])
 $('.tools .stats').textContent=rangeText
+el('today').textContent='Read '+fmt(dates[0],{day:'numeric',month:'long'})+' ↗'
 $('.end .wide').textContent=docs.length+' digests  /  '+dates.length+' days'
+// Days from this date on have the ranked day page.
+const NEW='2026-12-25'
 const covers=[0,9,4,13,5,6,11,7,12,14,1,8,3,2,15,10]
 const preferred=[9,33,0,25,18,11,4,51,3,89,5,10,6,2,8,45]
 let tiles=covers.map((pic,i)=>{
  const options=stories.filter(s=>s.pic===pic)
- return (options.find(s=>s.original===undefined&&!s.watch)||options.find(s=>s.original===preferred[i])||options[0]||stories[i%stories.length]).n
+ return (options.find(s=>s.doc.date>=NEW&&(s.rank=='lead'||s.rank=='main'))||options.find(s=>s.doc.date>=NEW)||options.find(s=>s.original===undefined&&!s.watch)||options.find(s=>s.original===preferred[i])||options[0]||stories[i%stories.length]).n
 })
 const desktop=['1/1','1/3','1/6','1/7','2/1','2/2','2/7','3/1','3/7','4/1','4/6','4/7','5/2','5/3','5/4','5/6']
 const mobile=['1/1','1/2','1/4','2/2','2/3','2/4','3/1','3/4','5/1','5/4','6/1','6/2','6/3','7/1','7/3','7/4']
 const pick=list=>list[Math.floor(Math.random()*list.length)]
 function mix(list){let a=list.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function gallery(){
- el('tiles').innerHTML=tiles.map((n,i)=>'<button class="tile" data-index="'+n+'" aria-label="'+esc(stories[n].name)+'" style="--slot:'+desktop[i]+';--mobile:'+mobile[i]+'" onclick="startDeck('+n+')">'+art(stories[n].pic)+'<span class="badge">'+short(stories[n].doc.date)+' ↗</span></button>').join('')
+ el('tiles').innerHTML=tiles.map((n,i)=>'<button class="tile" data-index="'+n+'" aria-label="'+esc(stories[n].name)+'" style="--slot:'+desktop[i]+';--mobile:'+mobile[i]+'" onclick="openStory('+n+')">'+art(stories[n].pic)+'<span class="badge">'+short(stories[n].doc.date)+' ↗</span></button>').join('')
  $$('.tile').forEach((btn,i)=>{
  btn.addEventListener('click',e=>{
   if(branchStory&&btn.classList.contains('selected')){
@@ -576,8 +631,8 @@ function shuffleGrid(){
  $$('.tile').forEach((x,i)=>{let box=x.getBoundingClientRect(),from=old.get(stories[tiles[i]].pic);motion(x,[{transform:'translate('+(from.x-box.x)+'px,'+(from.y-box.y)+'px)'},{transform:'none'}],740)})
 }
 function sheetView(){
- el('sheetGrid').innerHTML=tiles.map(n=>stories[n]).sort((a,b)=>a.pic-b.pic).map(s=>'<button class="photo" style="--px:'+s.pic%4*100/3+'%;--py:'+Math.floor(s.pic/4)*100/3+'%" aria-label="'+esc(s.name)+'" onclick="startDeck('+s.n+')" data-n="'+s.n+'"></button>').join('')
- el('sheetLabel').textContent='Pick an image to explore related stories.'
+ el('sheetGrid').innerHTML=tiles.map(n=>stories[n]).sort((a,b)=>a.pic-b.pic).map(s=>'<button class="photo" style="--px:'+s.pic%4*100/3+'%;--py:'+Math.floor(s.pic/4)*100/3+'%" aria-label="'+esc(s.name)+'" onclick="openStory('+s.n+')" data-n="'+s.n+'"></button>').join('')
+ el('sheetLabel').textContent='Pick an image to read its story.'
  $$('#sheetGrid button').forEach(b=>{b.onpointerenter=b.onfocus=()=>el('sheetLabel').textContent=stories[b.dataset.n].name})
  sheet.showModal()
 }
@@ -640,13 +695,84 @@ function update(){
  return '<button class="date" '+(!f.length&&ds!=date?'disabled':'')+' aria-pressed="'+(ds==date)+'" aria-label="'+fullDate(ds)+', '+f.reduce((n,r)=>n+r.items.length,0)+' stories" data-day="'+ds+'"><span class="kicker">'+dayName(ds,'short')+' '+fmt(ds,{month:'short'})+'</span><span class="number">'+ds.slice(-2)+'</span><span class="bars">'+b+'</span></button>'
  }).join('');rail.scrollLeft=keep
  $$('.date').forEach(b=>b.onclick=()=>{chooseDate(b.dataset.day);$('.date[data-day="'+b.dataset.day+'"]').focus({preventScroll:true})})
+ const plain=!terms.length&&!topics.value&&area!='Saved'&&area!='Weekly'
  let total=0
  el('days').innerHTML=views.map(ds=>{
  const list=result.filter(r=>r.d.date==ds),count=list.reduce((n,r)=>n+r.items.length,0);total+=count
- return '<section class="day"><div class="dayhead"><span class="kicker">'+dayName(ds)+'</span><h3>'+fmt(ds,{day:'numeric',month:'long',year:'numeric'})+'</h3><span class="mono">'+count+(count==1?' story':' stories')+'</span></div><div>'+list.map(r=>issue(r.d,r.items)).join('')+'</div></section>'
+ return '<section class="day"><div class="dayhead"><span class="kicker">'+dayName(ds)+'</span><h3>'+fmt(ds,{day:'numeric',month:'long',year:'numeric'})+'</h3><span class="mono">'+count+(count==1?' story':' stories')+'</span></div><div>'+(plain&&ds>=NEW?dayPage(ds,list.map(r=>r.d)):list.map(r=>issue(r.d,r.items)).join(''))+'</div></section>'
  }).join('')||'<div id="empty">'+(area=='Saved'&&!saved.size?'Bookmark a story to keep it here.':'No matching stories.')+' <button class="mono" onclick="resetAll()">Show all ↗</button></div>'
  el('range').textContent=(date?short(date):views.length+(views.length==1?' day':' days'))+' / '+total+(total==1?' story':' stories')
  el('reset').hidden=!(date||terms.length||area!='All'||topics.value)
+}
+// The story text without its repeated headline and vault link, and its source line.
+function parts(s){
+ let h=s.body.replace(/\s*→\s*<span class="wl"[^>]*>.*?<\/span>(\s*·\s*<span class="wl"[^>]*>.*?<\/span>)*/g,'')
+ h=h.replace(/^<strong><span class="wl"[^>]*>.*?<\/span><\/strong>:?\s*/,'')
+ const bold=h.match(/^<strong>(.*?)<\/strong>:?\s*/)
+ if(bold){const t=document.createElement('i');t.innerHTML=bold[1];if(t.textContent.trim().replace(/:$/,'')===s.name)h=h.slice(bold[0].length)}
+ const at=h.lastIndexOf('Source: <a')
+ return at<0?{text:h,source:''}:{text:h.slice(0,at).trim(),source:h.slice(at+8)}
+}
+const ladder=['tube','cells','animals','people'],testedIn={tube:'In a test tube',microbes:'In microbes',cells:'In cells',animals:'In animals',tissue:'In samples from people',people:'In people',trial:'Trial in people, no results yet'},rung={microbes:'cells',tissue:'people',trial:'people'}
+const stamp=s=>s.tested?'<span class="stamp"><i aria-hidden="true">'+ladder.map(x=>'<b class="'+(x==(rung[s.tested]||s.tested)?'on':'')+'"></b>').join('')+'</i>'+testedIn[s.tested]+'</span>':''
+// Every story in the same thread, oldest first.
+const inThread=s=>s.thread?stories.filter(t=>t.thread&&t.thread.id==s.thread.id).sort((a,b)=>a.doc.date<b.doc.date?-1:a.doc.date>b.doc.date?1:a.i-b.i):[]
+// What the thread's newest story, up to this one, says comes next.
+function nextUp(list){const t=list.filter(t=>t.due).at(-1);return t&&t.due.date>list.at(-1).doc.date?t.due:null}
+function timeline(s){
+ const list=inThread(s),due=list.length?nextUp(list):null
+ if(list.length+(due?1:0)<2)return ''
+ return '<div class="under"><div class="kicker">The story so far</div><ol class="line">'+list.map(t=>{
+  const inner='<b>'+esc(t.thread.step)+'</b>'+esc(t.thread.detail)
+  return '<li'+(t==s?' class="now"':'')+'><span class="when">'+short(t.doc.date)+'</span>'+(t==s?'<div class="what">'+inner+(t.thread.detail?' ':'')+'You are here.</div>':'<button class="what" onclick="openStory('+t.n+')">'+inner+'</button>')+'</li>'
+ }).join('')+(due?'<li class="next"><span class="when">'+short(due.date)+'</span><div class="what"><b>'+esc(due.text)+'</b>Still to come when this was written.</div></li>':'')+'</ol></div>'
+}
+function miniLine(s){
+ const list=inThread(s).filter(t=>t.doc.date<=s.doc.date&&(t.doc.date<s.doc.date||t.i<=s.i))
+ if(list.length<2)return ''
+ const due=nextUp(list)
+ return '<ol class="mini">'+list.slice(-4).map(t=>'<li'+(t==s?' class="on"':'')+'><span>'+short(t.doc.date)+'</span>'+esc(t.thread.step)+'</li>').join('')+(due?'<li><span>'+short(due.date)+'</span>'+esc(due.text)+'</li>':'')+'</ol>'
+}
+const guessed={},opened=new Set()
+const guessTop=g=>g.unit=='%'?100:Math.ceil(Math.max(...g.bars.map(b=>b[1]))*1.6)
+function guessBox(s){
+ const g=s.guess,top=guessTop(g),mine=guessed[s.key],u=g.unit=='%'?'%':g.unit?' '+g.unit:''
+ const bar=(cls,label,v)=>'<div class="bar '+cls+'"><span>'+esc(label)+'</span><i style="width:'+v/top*100+'%"></i><span>'+v+esc(u)+'</span></div>'
+ return '<div class="guess" data-guess="'+s.n+'"><span class="kicker">Guess first</span><h4>'+esc(g.q)+'</h4>'+(mine===undefined?
+  '<output>'+top/2+esc(u)+'</output><input type="range" min="0" max="'+top+'" step="'+(top>20?1:.1)+'" value="'+top/2+'" aria-label="Your guess" oninput="this.previousElementSibling.textContent=this.value+\''+esc(u)+'\'"><button onclick="showGuess('+s.n+',this)">Show the answer</button>':
+  bar('',...g.bars[0])+bar('g','Your guess',mine)+bar('t',...g.bars[1])+'<button onclick="openStory('+s.n+')">Read the story ↗</button>')+'</div>'
+}
+function showGuess(n,btn){guessed[stories[n].key]=+btn.previousElementSibling.value;btn.parentElement.outerHTML=guessBox(stories[n]);$('[data-guess="'+n+'"] button').focus({preventScroll:true})}
+function dayPage(ds,list){
+ const all=list.filter(d=>d.kind=='Daily').flatMap(d=>d.stories),by=r=>all.filter(s=>s.rank==r)
+ const topic=s=>esc(s.topic||s.tags[0]||field(s.doc)),open=s=>'<button class="go" onclick="openStory('+s.n+')">'
+ const first=by('lead')[0]||by('main')[0]||all[0]
+ const mains=[...by('lead'),...by('main')].filter(s=>s!=first),more=by('more').filter(s=>s!=first)
+ const briefs=all.filter(s=>s!=first&&!mains.includes(s)&&!more.includes(s)),quiz=all.find(s=>s.guess)
+ const row=s=>'<li>'+open(s)+'<span class="name">'+esc(s.name)+'</span></button>'+buttonSave(s)+'</li>'
+ return '<div class="dp">'+(first?'<article class="lead"><div class="row kicker"><span>If you read one thing · '+topic(first)+'</span>'+buttonSave(first)+'</div>'+open(first)+'<span class="big">'+esc(first.name)+'</span>'+(first.why?'<span class="why">'+esc(first.why)+'</span>':'')+'</button>'+stamp(first)+miniLine(first)+'</article>':'')+
+ (mains.length?'<div class="mains">'+mains.map(s=>'<article><div class="kicker">'+topic(s)+buttonSave(s)+'</div>'+open(s)+'<span class="name">'+esc(s.name)+'</span>'+(s.why?'<span class="why">'+esc(s.why)+'</span>':'')+'</button>'+stamp(s)+'</article>').join('')+'</div>':'')+
+ (quiz?guessBox(quiz):'')+
+ (briefs.length||more.length?'<div class="briefs">'+(briefs.length?'<span class="kicker">Also this day</span><ul>'+briefs.map(row).join('')+'</ul>':'')+
+ (more.length?'<details'+(opened.has(ds)?' open':'')+' ontoggle="opened[this.open?\'add\':\'delete\'](\''+ds+'\')"><summary>'+more.length+' smaller '+(more.length==1?'story':'stories')+'</summary><ul>'+more.map(row).join('')+'</ul></details>':'')+'</div>':'')+
+ '<div class="fulls">'+list.map(d=>'<button onclick="openDoc('+d.j+')">'+(d.kind=='Weekly'?esc(d.title):'Full '+(d.area=='Bio'?'biology':'AI')+' digest')+' ↗</button>').join('')+'</div></div>'
+}
+function openDates(){
+ const now=new Date(),today=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())
+ const seen=new Set(),all=[]
+ for(const s of stories.filter(s=>s.due).sort((a,b)=>a.doc.date<b.doc.date?1:-1)){ // newest story first
+  const key=(s.thread?s.thread.id:s.key)+s.due.date
+  if(!seen.has(key)){seen.add(key);all.push(s)}
+ }
+ all.sort((a,b)=>a.due.date<b.due.date?-1:1)
+ const days=s=>Math.round((Date.parse(s.due.date)-Date.parse(today))/864e5)
+ const row=s=>{
+  const n=days(s),after=n<0?inThread(s).filter(t=>t.doc.date>=s.due.date&&t!=s).at(-1):null
+  return '<li><span class="on">'+fmt(s.due.date,{day:'numeric',month:'short'})+'</span><button onclick="openStory('+(after||s).n+')">'+esc(s.due.text)+'</button><span class="left">'+(n>1?'In '+n+' days':n==1?'Tomorrow':n==0?'Today':after?'Since then: '+esc(after.name):'No report of it in the digests yet')+'</span></li>'
+ }
+ const next=all.filter(s=>days(s)>=0),past=all.filter(s=>days(s)<0).reverse().slice(0,12)
+ setRoute('dates')
+ showRead('<div class="kicker">From the digests</div><h2>What happens next</h2>'+(next.length?'<ul class="dates">'+next.map(row).join('')+'</ul>':'<p>No dates are coming up.</p>')+(past.length?'<div class="kicker">Dates that have passed</div><ul class="dates" style="margin-top:12px">'+past.map(row).join('')+'</ul>':''),'')
 }
 update()
 const clusters=[
@@ -804,8 +930,9 @@ function showRead(content,tools){
 function openStory(n){
  let s=stories[n],d=s.doc,rel=related(s)
  setRoute(s.key)
- let sources=s.src.length?'<div class="origins flex">'+s.src.map(a=>'<a rel="noopener noreferrer" href="'+esc(a[1])+'" target="_blank">'+esc(a[0])+' ↗</a>').join('')+'</div>':''
- showRead(art(s.pic)+'<div class="kicker">'+title(d)+' · '+fullDate(d.date)+' · '+esc(s.sec||s.tags[0]||'Story')+'</div><h2>'+esc(s.name)+'</h2><div class="copy">'+s.body+'</div>'+sources+'<div class="row under"><button class="link mono" onclick="openDoc('+d.j+')">Full digest ↗</button><button class="link mono" onclick="jumpTo(\''+d.date+'\')">All of '+short(d.date)+' ↓</button></div>'+(rel.length?'<div class="under"><div class="kicker">Related reading</div>'+rel.slice(0,3).map(t=>storyRow(t,true)).join('')+'</div>':''),'<button class="link mono" onclick="startDeck('+n+')">'+icon('cards')+' Related cards</button>'+buttonSave(s))
+ const {text,source}=parts(s),line=timeline(s)
+ const sources=!source&&s.src.length?'<div class="origins flex">'+s.src.map(a=>'<a rel="noopener noreferrer" href="'+esc(a[1])+'" target="_blank">'+esc(a[0])+' ↗</a>').join('')+'</div>':''
+ showRead(art(s.pic)+'<div class="kicker">'+title(d)+' · '+fullDate(d.date)+' · '+esc(s.sec||s.tags[0]||'Story')+'</div><h2>'+esc(s.name)+'</h2>'+stamp(s)+'<div class="copy">'+text+'</div>'+(source?'<p class="srcline">Source: '+source+'</p>':'')+sources+line+'<div class="row under"><button class="link mono" onclick="openDoc('+d.j+')">Full digest ↗</button><button class="link mono" onclick="jumpTo(\''+d.date+'\')">All of '+short(d.date)+' ↓</button></div>'+(!line&&rel.length?'<div class="under"><div class="kicker">Related reading</div>'+rel.slice(0,3).map(t=>storyRow(t,true)).join('')+'</div>':''),'<button class="link mono" onclick="startDeck('+n+')">'+icon('cards')+' Related cards</button>'+buttonSave(s))
 }
 function openDoc(j){
  const d=docs[j]
@@ -822,7 +949,8 @@ function followRoute(){
  const key=location.hash.slice(1)
  const d=docs.find(d=>d.id===key)
  const s=stories.find(s=>s.key===key)
- if(d)openDoc(d.j)
+ if(key==='dates')openDates()
+ else if(d)openDoc(d.j)
  else if(s)openStory(s.n)
  else if(reader.open)reader.close()
 }

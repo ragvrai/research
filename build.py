@@ -7,8 +7,12 @@ into template.html. No third-party packages needed.
 
 Sections whose heading starts with a word in HIDDEN_SECTIONS are left out
 of the site (job-search notes stay private).
+
+An item may end with an indented "Site:" line. It is never shown as text: it
+tells the page how to rank the story and what else to draw. PUBLISHING.md
+describes it.
 """
-import html, json, os, re, sys
+import datetime, html, json, os, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -17,6 +21,13 @@ OUT = ROOT / "_site"
 HIDDEN_SECTIONS = ("Jobs",)
 # Housekeeping sections: shown, but not used for topic tags.
 UNTAGGED_SECTIONS = ("Dropped", "Zotero", "Pharma", "Not", "Sources", "Quality")
+# Housekeeping sections that start closed in the full digest.
+FOLDED_SECTIONS = ("Dropped", "Zotero", "Sources", "Quality")
+# Items that are not stories: "nothing today" notes and the weekly's summary lines.
+NOT_A_STORY = re.compile(r"(?i)[*_]*(nothing (new|met)|(I found )?no new\b|numbers that moved|why they belong together)")
+
+RANKS = ("lead", "main", "brief", "more")
+TESTED = ("tube", "microbes", "cells", "animals", "tissue", "people", "trial")
 
 # Topic tags: keyword patterns matched against each list item / paragraph.
 TOPICS = {
@@ -57,12 +68,43 @@ def inline(s):
     return s
 
 
+def site_line(text):
+    """Read "lead | why: … | thread: slug = step = detail | due: 2027-01-01 = … |
+    tested: people | guess: Question? = Label: 74.3% = Label: 8.3%"."""
+    out = {}
+    for part in filter(None, (x.strip() for x in text.split("|"))):
+        key, _, val = (x.strip() for x in part.partition(":"))
+        vals = [v.strip() for v in val.split(" = ")]
+        if part in RANKS:
+            key, new = "rank", part
+        elif key == "why" and val:
+            new = val
+        elif key == "tested" and val in TESTED:
+            new = val
+        elif key == "thread" and len(vals) in (2, 3) and all(vals) and re.fullmatch(r"[a-z0-9-]+", vals[0]):
+            new = {"id": vals[0], "step": vals[1], "detail": vals[2] if len(vals) > 2 else ""}
+        elif key == "due" and len(vals) == 2 and all(vals):
+            datetime.date.fromisoformat(vals[0])  # raises ValueError on a wrong date
+            new = {"date": vals[0], "text": vals[1]}
+        elif key == "guess" and len(vals) == 3:
+            bars = [re.fullmatch(r"(.+?):\s*([\d.]+)\s*(.*)", v) for v in vals[1:]]
+            if not all(bars) or len({b[3] for b in bars}) > 1:
+                raise ValueError(f"cannot read {part!r}")
+            new = {"q": vals[0], "unit": bars[0][3], "bars": [[b[1], float(b[2])] for b in bars]}
+        else:
+            raise ValueError(f"cannot read {part!r}")
+        if key in out:
+            raise ValueError(f"{key} is there twice")
+        out[key] = new
+    return out
+
+
 def md_to_blocks(body):
-    """Return (html, plain_text_blocks). Each list item / paragraph is a block
-    with data-i so the page can highlight matches item by item."""
+    """Return (html, plain_text_blocks, sections, site_lines). Each list item /
+    paragraph is a block with data-i so the page can highlight matches item by item."""
     out, blocks, para, lst = [], [], [], None
-    sections, cur = [], ""
-    hide = False
+    sections, cur, site = [], "", {}
+    hide = fold = False
 
     def flush_para():
         nonlocal para
@@ -84,11 +126,17 @@ def md_to_blocks(body):
         if h:
             flush_para(); close_list()
             level, text = len(h.group(1)), h.group(2).strip()
+            if fold and level <= 2:
+                out.append("</details>")
+                fold = False
             if level == 1:
                 continue  # title is shown separately
             cur = text
             hide = text.split(" ")[0].strip("():") in HIDDEN_SECTIONS
-            if not hide:
+            if not hide and level == 2 and text.startswith(FOLDED_SECTIONS):
+                fold = True
+                out.append(f'<details class="fold"><summary>{inline(text)}</summary>')
+            elif not hide:
                 src = ' class="srch"' if text.lower().startswith("sources") else ""
                 out.append(f"<h{level}{src}>{inline(text)}</h{level}>")
             continue
@@ -105,13 +153,22 @@ def md_to_blocks(body):
             continue
         if not line.strip():
             flush_para(); close_list(); continue
+        if lst and raw.startswith("  ") and line.strip().startswith("Site:"):
+            if len(blocks) - 1 in site:
+                raise ValueError("an item has two Site: lines")
+            site[len(blocks) - 1] = site_line(line.strip()[5:])
+            continue
+        if line.strip().startswith("Site:"):
+            raise ValueError("a Site: line must be indented under a list item, with no blank line before it")
         if lst and raw.startswith("  "):  # continuation of a list item
             blocks[-1] += " " + line.strip()
             out[-1] = f'<li data-i="{len(blocks)-1}">{inline(blocks[-1])}</li>'
             continue
         close_list(); para.append(line.strip())
     flush_para(); close_list()
-    return "\n".join(out), blocks, sections
+    if fold:
+        out.append("</details>")
+    return "\n".join(out), blocks, sections, site
 
 
 def sources_of(b):
@@ -145,7 +202,10 @@ def parse(path, area, kind):
         text = text[fm.end():]
     t = re.search(r"^#\s+(.*)", text, re.M)
     title = meta.get("title") or (t.group(1).strip() if t else path.stem)
-    body_html, blocks, sections = md_to_blocks(text)
+    try:
+        body_html, blocks, sections, site = md_to_blocks(text)
+    except ValueError as e:
+        sys.exit(f"{path.name} ({area} {kind}): {e}")
 
     if kind == "Weekly":
         wk = meta.get("week", path.stem)
@@ -169,10 +229,10 @@ def parse(path, area, kind):
     for i, (b, sec) in enumerate(zip(blocks, sections)):
         if sec.startswith(UNTAGGED_SECTIONS) or b.startswith("_") or len(b) < 30:
             continue
-        if re.match(r"(?i)nothing met", b):
+        if NOT_A_STORY.match(b):
             continue
         plain = re.sub(r"\[\[([^\]|]+\|)?([^\]]+)\]\]", r"\2", b)
-        if sec.startswith("Added") or re.match(r"(?i)dropped|`?_?system", plain):
+        if (sec.startswith("Added") and not sec.startswith("Added later")) or re.match(r"(?i)dropped|`?_?system", plain):
             continue
         kicker = ""
         m = re.match(r"\*\*(.+?)\*\*:?\s*(.*)", b)
@@ -197,7 +257,10 @@ def parse(path, area, kind):
         rest = re.sub(r"\s*→\s*(\[\[[^\]]+\]\]\s*(·\s*)?)+$", "", rest)
         watch = bool(re.match(r"(?i)worth watching", sec))
         stories.append({"i": i, "head": head, "kicker": kicker, "sec": sec, "html": inline(rest), "watch": watch,
-                        "tags": item_tags[i], "src": sources_of(b)})
+                        "tags": item_tags[i],
+                        # Day-page label: a topic the headline names, else the hub.
+                        "topic": next((t for t in item_tags[i] if TOPICS[area][t].search(head)), kicker),
+                        "src": sources_of(b), **site.get(i, {})})
 
     summary = ""
     for b in blocks:
@@ -228,6 +291,15 @@ def main():
             for f in sorted(kind_dir.glob("*.md")):
                 docs.append(parse(f, area_dir.name, kind_dir.name))
     docs.sort(key=lambda d: (d["date"], d["kind"] == "Weekly", d["area"]), reverse=True)
+    if "--threads" in sys.argv:  # running stories a new digest can continue
+        last = {}
+        for d in reversed(docs):
+            for s in d["stories"]:
+                if "thread" in s:
+                    last[s["thread"]["id"]] = f'{d["date"]}  {s["thread"]["step"]}'
+        for k, v in sorted(last.items(), key=lambda x: x[1], reverse=True):
+            print(f"{k}: {v}")
+        return
     data = {"digests": docs, "topics": {a: list(t) for a, t in TOPICS.items()}}
     tpl = (ROOT / "template.html").read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")

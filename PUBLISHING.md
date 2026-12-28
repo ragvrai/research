@@ -25,5 +25,27 @@ copies in iCloud `Vault Digests/` are an archive and get no new files.
    minute. If a test fails there, the site stays as it was.
 6. Put the site link in the run's chat summary.
 
+## Site lines
+
+From 25 December 2026 the site shows each day as one lead, a few main stories,
+then one-liners. An indented `Site:` line after an item's `Source:` line, with no
+blank line between, says where the item goes. It is never shown as text. Parts are
+split by ` | `, and the pieces inside a part by ` = `:
+
+    - **Headline:** body
+      Source: [Outlet](url) (news, article read).
+      Site: lead | why: One or two sentences. | thread: chip-bill = Trump says he will sign = "I'm not going to do a veto." | due: 2027-01-01 = The chip bill becomes law
+
+| Part | When | What |
+|---|---|---|
+| `lead`, `main`, `brief` | every item | One `lead` for the whole day across both digests, up to 3 `main`, the rest `brief`. An item with no rank is a `brief`. `more` is folded away. |
+| `why:` | lead and main | One or two plain sentences that make sense without opening the story. |
+| `thread: slug = step = detail` | only when it continues, or is likely to continue, one running story | The step in at most 8 words, and an optional short detail. `python3 build.py --threads` lists the slugs in use. |
+| `due: YYYY-MM-DD = what happens` | only with an exact date in the source | Shown on the dates page and at the end of the timeline. |
+| `tested:` | every biology item about a study | The furthest one reached: `tube`, `microbes`, `cells`, `animals`, `tissue` (samples from people), `people`, or `trial` (in people, no results yet). |
+| `guess: Question? = Label: 74.3% = Label: 8.3%` | at most one a day | The first number is given, the second is the answer. Same unit for both. Don't give the answer away in `why:` or the headline. |
+
+`build.py` stops with the file name if a line cannot be read.
+
 To correct a published digest, edit it in `digests/`, then follow steps 3 to 5.
 Never add a Jobs section here by hand: the repository is public.
