@@ -264,10 +264,14 @@ class BuiltSite(unittest.TestCase):
             for name in ("build.py", "template.html"):
                 shutil.copy(ROOT / name, tmp)
             shutil.copytree(DIGESTS, tmp / "digests")
+            shutil.copytree(ROOT / "icons", tmp / "icons")
             run = subprocess.run([sys.executable, str(tmp / "build.py")],
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             self.assertEqual(run.returncode, 0, "build.py failed:\n" + run.stderr)
             page = (tmp / "_site" / "index.html").read_text(encoding="utf-8")
+            for icon in ("apple-touch-icon.png", "favicon.ico", "favicon.svg"):
+                self.assertIn(f'href="{icon}"', page)
+                self.assertTrue((tmp / "_site" / icon).is_file(), icon + " was not published")
 
         start = page.find('{"digests": ')
         self.assertNotEqual(start, -1, "the page holds no digest data")

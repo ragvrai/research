@@ -12,7 +12,7 @@ An item may end with an indented "Site:" line. It is never shown as text: it
 tells the page how to rank the story and what else to draw. PUBLISHING.md
 describes it.
 """
-import datetime, html, json, os, re, sys
+import datetime, html, json, os, re, sys, shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -384,6 +384,8 @@ def main():
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     OUT.mkdir(exist_ok=True)
     (OUT / "index.html").write_text(tpl.replace("/*__DATA__*/null", payload), encoding="utf-8")
+    for icon in sorted((ROOT / "icons").iterdir()):  # logo for Safari Favorites and browser tabs
+        shutil.copyfile(icon, OUT / icon.name)
     (OUT / ".nojekyll").write_text("")
     print(f"Built {len(docs)} digests -> {OUT/'index.html'}")
 
